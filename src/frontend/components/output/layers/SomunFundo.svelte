@@ -62,26 +62,9 @@
     }
     const hsl = (h: number, s: number, l: number, a: number) => `hsla(${((h % 360) + 360) % 360},${s}%,${l}%,${a})`
 
+    // "Raios" = só o brilho que sobe de baixo (decisão dela 28/11: os raios descendo saíram)
     function raios(ctx: CanvasRenderingContext2D, it: number) {
-        const cx = W * 0.5 + Math.sin(t * 0.25) * W * 0.12
-        const cy = -H * 0.35
         ctx.globalCompositeOperation = "lighter"
-        for (let k = 0; k < 9; k++) {
-            const ang = 1.57 + (k - 4) * 0.17 + Math.sin(t * 0.4 + k) * 0.05
-            const len = Math.max(W, H) * 1.2 + H
-            const w = 0.055 + 0.03 * Math.sin(t * 0.9 + k * 1.7)
-            const C = mix(k / 8)
-            const g = ctx.createLinearGradient(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len)
-            g.addColorStop(0, hsl(C.h, C.s, Math.min(70, C.l + 22), 0.34 * it))
-            g.addColorStop(1, hsl(C.h, C.s, C.l, 0))
-            ctx.fillStyle = g
-            ctx.beginPath()
-            ctx.moveTo(cx, cy)
-            ctx.lineTo(cx + Math.cos(ang - w) * len, cy + Math.sin(ang - w) * len)
-            ctx.lineTo(cx + Math.cos(ang + w) * len, cy + Math.sin(ang + w) * len)
-            ctx.closePath()
-            ctx.fill()
-        }
         const CB = mix(1)
         const gb = ctx.createLinearGradient(0, H, 0, 0)
         gb.addColorStop(0, hsl(CB.h, CB.s, CB.l * 0.8, 0.3 * it))
