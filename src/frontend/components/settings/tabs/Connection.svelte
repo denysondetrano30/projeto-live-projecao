@@ -1,4 +1,7 @@
 <script lang="ts">
+    // somun tela (30/11): nas nossas Configurações, só o somun live e os acessos pela rede.
+    export let somun = false
+    const nomesSomun = { remote: "Controle pelo celular", stage: "Retorno do palco pela rede", controller: "Controle simples pelo celular", output_stream: "Telão pela rede", companion: "Stream Deck / Companion" }
     import { onMount } from "svelte"
     import type { ContentProviderId } from "../../../../electron/contentProviders/base/types"
     import { Main } from "../../../../types/IPC/Main"
@@ -237,6 +240,29 @@
     $: if (obsIP || obsPort) obsData.update((d) => ({ ...d, ip: obsIP, port: obsPort }))
 </script>
 
+{#if somun}
+    <!-- somun live primeiro -->
+    <Title label="somun live" icon="record" />
+    {#if !$projetoLiveObs.length}
+        <p class="projeto-live-empty">Procurando o somun live na rede...</p>
+    {/if}
+    {#each $projetoLiveObs as obs (obs.id)}
+        <InputRow>
+            <div class="projeto-live-row">
+                <span class="projeto-live-name">{obs.name}{obs.local ? " (este computador)" : ""}</span>
+                <span class="projeto-live-status" class:connected={obs.status === "connected"}>{projetoLiveStatus(obs)}</span>
+            </div>
+            {#if canConnect(obs)}
+                <MaterialButton style="min-width: 120px;" icon="login" on:click={() => sendMain(Main.PROJETO_LIVE_CONNECT, { id: obs.id })}>Conectar</MaterialButton>
+            {/if}
+            {#if obs.paired}
+                <MaterialButton style="min-width: 120px;" icon="delete" on:click={() => sendMain(Main.PROJETO_LIVE_FORGET, { id: obs.id })}>Esquecer</MaterialButton>
+            {/if}
+        </InputRow>
+    {/each}
+    <Title label="Acessos pela rede" icon="connection" />
+{/if}
+
 {#each servers as server}
     {@const disabled = server.id === "companion" ? $serverData?.companion?.enabled !== true : server.enabledByDefault ? $disabledServers[server.id] === true : $disabledServers[server.id] !== false}
     {@const connections = Object.keys($connections[server.id.toUpperCase()] || {})?.length || 0}
@@ -253,7 +279,7 @@
             <span style="display: flex;align-items: center;justify-content: center;gap: 15px;">
                 <Icon id={server.icon} size={1.1} />
 
-                {server.name}
+                {somun ? nomesSomun[server.id] || server.name : server.name}
 
                 {#if server.id === "companion"}
                     <span style="opacity: 0.5;font-size: 0.7em;margin-left: 5px;">WebSocket/REST/OSC/Companion</span>
@@ -297,7 +323,9 @@
     <MaterialToggleSwitch label="" checked={$special.remoteController} on:change={(e) => toggleRemoteController(e.detail)} />
 </InputRow>
 
-{#if !$providerConnections.planningcenter && (!$providerConnections.churchApps || cloudOnly.churchApps) && !$providerConnections.amazinglife && !$providerConnections.onstage}
+{#if somun}
+    <!-- sem provedores, sem o OBS separado -->
+{:else if !$providerConnections.planningcenter && (!$providerConnections.churchApps || cloudOnly.churchApps) && !$providerConnections.amazinglife && !$providerConnections.onstage}
     <!-- No provider connected - show connection options -->
     <Title label="settings.content_provider" icon="list" />
 
@@ -415,6 +443,7 @@
     <MaterialDropdown label="Song origin" options={providerOriginOptions} value={$contentProviderData.onstage?.songOrigin || ""} on:change={(e) => updateProvider("onstage", "songOrigin", e.detail)} />
 {/if}
 
+{#if !somun}
 <!-- Projeto Live: o OBS se anuncia na rede; na primeira vez ele pergunta "Permitir?" -->
 <Title label="Projeto Live (OBS)" icon="record" />
 
@@ -459,6 +488,7 @@
 
 {#if $obsData.enabled && obsWasDisabled}
     <Tip value="edit.position: guide_title.drawer > tabs.functions > OBS Studio" top={15} />
+{/if}
 {/if}
 
 <style>

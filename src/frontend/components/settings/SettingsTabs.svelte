@@ -7,10 +7,14 @@
     import T from "../helpers/T.svelte"
     import Button from "../inputs/Button.svelte"
 
+    import { layoutClassico } from "../../utils/projetoLiveLayout"
+    import { somunAbas, somunNomes } from "./somun/somunAbas"
+
     let activeTabs: SettingsTabs[] = []
     $: profile = $profiles[$activeProfile || ""]
-    $: if (profile) activeTabs = clone(settingsTabs).filter((tabId) => profile.access.settings?.[tabId] !== "none")
-    else activeTabs = clone(settingsTabs)
+    $: listaBase = $layoutClassico ? settingsTabs : somunAbas
+    $: if (profile) activeTabs = clone(listaBase).filter((tabId) => profile.access.settings?.[tabId] !== "none")
+    else activeTabs = clone(listaBase)
 
     function keydown(e: KeyboardEvent) {
         if (e.target?.closest?.(".edit") || e.ctrlKey || e.metaKey) return
@@ -23,7 +27,7 @@
 
             nextTab = Math.min(activeTabs.length - 1, currentTabIndex + 1)
 
-            if ((currentTabIndex + 1 >= activeTabs.length || $settingsTab === "profiles") && !activeTabs.includes("profiles")) {
+            if ($layoutClassico && (currentTabIndex + 1 >= activeTabs.length || $settingsTab === "profiles") && !activeTabs.includes("profiles")) {
                 settingsTab.set("profiles")
                 return
             }
@@ -51,7 +55,7 @@
     {#each activeTabs as tab}
         <Button id="button" on:click={() => settingsTab.set(tab)} active={$settingsTab === tab} bold={false}>
             <Icon id={tab} right white={$settingsTab === tab} />
-            <p style="margin: 5px;"><T id="settings.{tab}" /></p>
+            <p style="margin: 5px;">{#if $layoutClassico}<T id="settings.{tab}" />{:else}{somunNomes[tab] || tab}{/if}</p>
         </Button>
     {/each}
 </div>

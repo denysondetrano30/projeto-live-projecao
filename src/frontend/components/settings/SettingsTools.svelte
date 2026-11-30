@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { layoutClassico } from "../../utils/projetoLiveLayout"
     import { Main } from "../../../types/IPC/Main"
     import type { Popups } from "../../../types/Main"
     import { sendMain } from "../../IPC/main"
@@ -26,7 +27,7 @@
     }
 </script>
 
-{#if openedTab === "general"}
+{#if openedTab === "general" && $layoutClassico}
     <div class="bottom">
         <MaterialButton variant="outlined" icon="info" on:click={() => open("manage_metadata")} small>
             <T id="popup.manage_metadata" />

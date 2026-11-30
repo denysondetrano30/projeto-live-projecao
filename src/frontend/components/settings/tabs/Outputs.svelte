@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { layoutClassico } from "../../../utils/projetoLiveLayout"
     import { onDestroy } from "svelte"
     import { uid } from "uid"
     import { BLACKMAGIC, NDI, OMT, OUTPUT } from "../../../../types/Channels"
@@ -387,7 +388,7 @@
     <MaterialToggleSwitch label="settings.always_on_top" checked={currentOutput?.alwaysOnTop !== false} defaultValue={true} on:change={(e) => updateOutput("alwaysOnTop", e.detail)} />
 {/if}
 
-{#if currentOutput?.blackmagic}
+{#if currentOutput?.blackmagic && $layoutClassico}
     <Title label="Blackmagic Design" icon="blackmagic" />
 
     <MaterialDropdown
@@ -446,7 +447,7 @@
     {/if} -->
 {/if}
 
-{#if currentOutput?.omt}
+{#if currentOutput?.omt && $layoutClassico}
     <Title label="OMT" icon="omt" />
 
     <InputRow>
@@ -464,7 +465,7 @@
     <MaterialToggleSwitch label="settings.transparent" checked={currentOutput.transparent} defaultValue={true} on:change={(e) => updateOutput("transparent", e.detail)} />
 {/if}
 
-{#if currentOutput?.webrtc}
+{#if currentOutput?.webrtc && $layoutClassico}
     <Title label="WebRTC" icon="broadcast" />
 
     {#if currentOutput.invisible && !currentOutput.blackmagic}
@@ -487,7 +488,7 @@
     {/if}
 {/if}
 
-{#if currentOutput?.rtmp}
+{#if currentOutput?.rtmp && $layoutClassico}
     <Title label="RTMP" icon="broadcast" />
 
     {#if currentOutput.invisible && !currentOutput.blackmagic}

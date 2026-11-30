@@ -1,4 +1,5 @@
 <script lang="ts">
+    export let parte: "tudo" | "arquivos" | "nuvem" = "tudo"
     import { onDestroy, onMount } from "svelte"
     import type { ContentProviderId } from "../../../../electron/contentProviders/base/types"
     import { Main } from "../../../../types/IPC/Main"
@@ -265,6 +266,8 @@
     }
 </script>
 
+<!-- somun tela (30/11): "arquivos" = Arquivos e cópias; "nuvem" = Sincronizar pelo Drive (Avançado). -->
+{#if parte !== "nuvem"}
 <MaterialDropdown label="settings.autosave{autosaveInfo}" value={$autosave} defaultValue="15min" options={autosaveList} on:change={updateAutosave} />
 <MaterialDropdown label="settings.auto_backup{autoBackupInfo}" value={autoBackup} defaultValue="weekly" options={autobackupList} on:change={(e) => updateSpecial(e.detail, "autoBackup")} />
 
@@ -277,8 +280,13 @@
 <!-- Enable without cloud sync? (People with existing custom media management/drives should know to not enable this) -->
 <!-- <MaterialToggleSwitch label="media.media_sync_folder" title="media.media_sync_folder_tip" style="width: 100%;" checked={$special.cloudSyncMediaFolder} on:change={mediaFolder} /> -->
 
+{/if}
+
+{#if parte !== "arquivos"}
+{#if parte === "tudo"}
 <!-- cloud -->
 <Title label="settings.cloud" icon="cloud" title="cloud.info" />
+{/if}
 
 {#if !$providerConnections.churchApps || (!$special.churchAppsCloudOnly && !$cloudSyncData.enabled)}
     <InputRow>
@@ -342,4 +350,5 @@
 
     <MaterialToggleSwitch label="cloud.enable" checked={!$driveData.disabled} defaultValue={true} on:change={(e) => toggleData(e.detail, "disabled", true)} />
     <MaterialTextInput label="Set main folder manually{$driveData?.mainFolderId ? `<span style="margin-left: 10px;font-size: 0.7em;opacity: 0.5;color: var(--text);">drive.google.com/drive/folders/</span>` : ''}" value={$driveData?.mainFolderId || ""} on:change={(e) => updateValue(e.detail, "mainFolderId")} />
+{/if}
 {/if}

@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { get } from "svelte/store"
+    import { layoutClassico } from "../../../utils/projetoLiveLayout"
     import { popupData } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -7,17 +9,23 @@
 
     registerPopupSubmit(confirm)
 
-    const localTypes = [
+    // somun tela (30/11): no nosso layout, só janela (HDMI) e NDI; o resto só no layout clássico.
+    const classico = get(layoutClassico)
+    const localTypesTodos = [
         { id: "window", name: translateText("settings.window"), icon: "hdmi", tip: "HDMI, DisplayPort" },
         { id: "blackmagic", name: "Blackmagic Design", icon: "blackmagic", tip: "DeckLink, UltraStudio" }
     ]
 
-    const networkTypes = [
+    const localTypes = classico ? localTypesTodos : localTypesTodos.filter((a) => a.id === "window")
+
+    const networkTypesTodos = [
         { id: "ndi", name: "NDI®", icon: "ndi", tip: "IP, OBS" },
         { id: "omt", name: "OMT", icon: "omt", tip: "IP" },
         { id: "webrtc", name: "WebRTC", icon: "broadcast", tip: "WHIP, restream.io" },
         { id: "rtmp", name: "RTMP", icon: "broadcast", tip: "YouTube, Twitch, Facebook Live" }
     ]
+
+    const networkTypes = classico ? networkTypesTodos : networkTypesTodos.filter((a) => a.id === "ndi")
 
     let localType: string = ""
     let networkType: string = ""
