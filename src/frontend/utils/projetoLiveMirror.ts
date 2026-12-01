@@ -336,6 +336,9 @@ async function run() {
             if (!!estado.ndi !== ndiWanted) setProjetoLiveNdi(!!estado.ndi)
             const alvo = estado.mirror || null
             if ((alvo?.host || "") !== (wanted?.host || "") || (alvo?.port || 0) !== (wanted?.port || 0)) setProjetoLiveMirror(alvo)
+            // 01/12: a saída escondida fica guardada de um dia para o outro e voltava ligada (NDI saindo
+            // com o live fechado). Se ninguém pediu, tira — como o vertical já faz.
+            else if (!wanted && !ndiWanted && get(outputs)[SAIDA_TRANSMISSAO]) run()
         } catch (err) {
             console.warn("Projeto Live: espelho do telão:", err)
         }
