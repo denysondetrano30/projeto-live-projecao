@@ -6,7 +6,6 @@
     import { setDefaultScriptureTemplates } from "../../../utils/createData"
     import { confirmCustom } from "../../../utils/popup"
     import { mediaExtensions } from "../../../values/extensions"
-    import T from "../../helpers/T.svelte"
     import { clone } from "../../helpers/array"
     import { history } from "../../helpers/history"
     import { getMediaStyle } from "../../helpers/media"
@@ -23,7 +22,7 @@
     import Textbox from "../../slide/Textbox.svelte"
     import Zoomed from "../../slide/Zoomed.svelte"
     import { layoutClassico } from "../../../utils/projetoLiveLayout"
-    import { createScriptureShow, getActiveScripturesContent, getMergedAttribution, getScriptureSlidesNew, textKeys, useOldScriptureSystem } from "../bible/scripture"
+    import { getActiveScripturesContent, getMergedAttribution, getScriptureSlidesNew, textKeys, useOldScriptureSystem } from "../bible/scripture"
 
     export let optionsOpen: boolean
 
@@ -287,9 +286,7 @@
             {/if}
 
             <!-- info={selectedVerses[0]?.length > 1 ? `${Math.ceil(selectedVerses[0].length / $scriptureSettings.versesPerSlide)}` : ""} -->
-            <MaterialButton variant="outlined" icon="slide" title="new.show_convert [Ctrl+N]" on:click={createScriptureShow}>
-                <T id="new.show_convert" />
-            </MaterialButton>
+            <!-- somun tela (01/12): "Converter em Show" saiu; dois cliques no versículo criam o show do capítulo -->
         {/if}
     </div>
 </div>

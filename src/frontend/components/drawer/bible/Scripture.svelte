@@ -3,9 +3,13 @@
     import { ApiBible } from "json-bible/lib/api"
     import type { Verse } from "json-bible/lib/Bible"
     import type { VerseReference } from "json-bible/lib/reference"
-    import { onMount } from "svelte"
+    import { onMount, tick } from "svelte"
+    import { get } from "svelte/store"
+    import { setOutput } from "../../helpers/output"
+    import { updateOut } from "../../helpers/showActions"
+    import { _show } from "../../helpers/shows"
     import { defaultBibleBookNames } from "../../../converters/bebliaBible"
-    import { activeEdit, activeScripture, activeTriggerFunction, customScriptureBooks, notFound, openScripture, outLocked, outputs, resized, scriptureHistory, scriptureMode, scriptures, scriptureSettings, selected } from "../../../stores"
+    import { activeEdit, activeScripture, activeShow, showsCache, activeTriggerFunction, customScriptureBooks, notFound, openScripture, outLocked, outputs, resized, scriptureHistory, scriptureMode, scriptures, scriptureSettings, selected } from "../../../stores"
     import { escapeRegExp, wait } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { getNormalizedKey } from "../../../utils/shortcuts"
@@ -579,6 +583,56 @@
     }
 
     $: if ($activeTriggerFunction === "scripture_selectAll") selectAllVerses()
+
+    // somun tela (01/12, decisão dela): dois cliques num versículo criam um show do capítulo inteiro
+    // no culto atual, abrem no slide desse versículo e já mandam esse slide para a saída. As setas
+    // passam os slides dentro do show (no lugar do antigo "Converter em Show"/Ctrl+N).
+    let criandoCapitulo = false
+    async function capituloComoShow(verseId: number | string) {
+        if (criandoCapitulo || !splittedVerses?.length) return
+        criandoCapitulo = true
+        try {
+            const versiculo = Number(getVerseIdParts(verseId).id)
+            await openVerse([splittedVerses.map((a) => a.id)])
+            await tick()
+            const antes = get(activeShow)?.id
+            await createScriptureShow()
+            // o show novo pode demorar um pouco para virar o aberto: espera até 2 s
+            let showId = get(activeShow)?.id
+            for (let i = 0; i < 40 && (!showId || showId === antes || !get(showsCache)[showId]); i++) {
+                await wait(50)
+                showId = get(activeShow)?.id
+            }
+            if (!showId || showId === antes || !get(showsCache)[showId]) return
+
+            // volta a marcar só o versículo clicado na gaveta
+            await openVerse([[verseId]])
+
+            const ref = _show(showId).layouts("active").ref()[0] || []
+            const slides = _show(showId).get("slides") || {}
+            let indice = ref.findIndex((s: any) => slideTemVersiculo(slides[s.id], versiculo))
+            if (indice < 0) indice = 0
+            if (!get(outLocked)) {
+                // como o clique num slide: põe na saída e roda o resto (ações, fundo)
+                const layoutId = get(showsCache)[showId]?.settings?.activeLayout
+                setOutput("slide", { id: showId, layout: layoutId, index: indice, line: 0 })
+                updateOut(showId, indice, ref)
+            }
+        } finally {
+            criandoCapitulo = false
+        }
+    }
+    function slideTemVersiculo(slide: any, versiculo: number) {
+        const valores = slide?.customDynamicValues || {}
+        let texto: string = valores.scripture_verses || valores.scripture1_verses || ""
+        if (!texto) texto = (slide?.group || "").split(":").pop() || ""
+        return texto.split(/[,;]/).some((parte) => {
+            const [a, b] = parte.split("-").map((n) => parseInt(n.replace(/[^0-9]/g, ""), 10))
+            if (isNaN(a)) return false
+            if (isNaN(b)) return a === versiculo
+            return versiculo >= a && versiculo <= b
+        })
+    }
     function selectAllVerses() {
         if (!splittedVerses) return
 
@@ -1173,7 +1227,7 @@
                                     on:mousedown={(e) => openVerse(updateVersesSelection(e, content.id))}
                                     on:click={(e) => openVerse(updateVersesSelection(e, content.id, true))}
                                     on:click={(e) => (isActiveInOutput && !e.ctrlKey && !e.metaKey ? playScripture() : false)}
-                                    on:dblclick={(e) => (isActiveInOutput && !e.ctrlKey && !e.metaKey ? false : playScripture())}
+                                    on:dblclick={(e) => (e.ctrlKey || e.metaKey || e.shiftKey ? false : capituloComoShow(content.id))}
                                     role="none"
                                 >
                                     <span class="v" style={endNumber && subverse && showSuffixInPicker ? "width: 60px;" : ""}

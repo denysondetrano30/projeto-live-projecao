@@ -6,7 +6,6 @@ import type { DrawerTabIds, TopViews } from "../../types/Tabs"
 import { clearAudio } from "../audio/audioFading"
 import { AudioPlayer } from "../audio/audioPlayer"
 import { menuClick } from "../components/context/menuClick"
-import { createScriptureShow } from "../components/drawer/bible/scripture"
 import { addItem } from "../components/edit/scripts/itemHelpers"
 import { keysToID, sortByName } from "../components/helpers/array"
 import { copy, cut, deleteAction, duplicate, paste, selectAll } from "../components/helpers/clipboard"
@@ -465,7 +464,8 @@ export function closeContextMenu() {
 function createNew() {
     const selectId = get(selected)?.id || get(focusedArea)
 
-    if (get(activePage) === "show" && get(activeDrawerTab) === "scripture") createScriptureShow()
+    // somun tela (01/12): Ctrl+N na Bíblia não converte mais em show (dois cliques no versículo fazem isso)
+    if (get(activePage) === "show" && get(activeDrawerTab) === "scripture") return
     else if (selectId === "slide")
         history({ id: "SLIDES" }) // show
     else if (selectId === "show")

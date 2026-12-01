@@ -345,8 +345,9 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     actions_readonly: ["action_tag_filter"],
     action: ["GROUP_edit", "disable", "action_tag_set", "action_tag_filter", "SEPARATOR", "export", "SEPARATOR", "duplicate", "delete"], // GROUP_duplicate_delete
     action_readonly: ["action_tag_filter"],
-    scripture_verse: ["create_show", "SEPARATOR", "selectAll", "SEPARATOR", "route_bible"],
-    scripture_chapter: ["create_show"],
+    // somun tela (01/12): "Converter em Show" saiu da Bíblia (dois cliques no versículo criam o show)
+    scripture_verse: ["selectAll", "SEPARATOR", "route_bible"],
+    scripture_chapter: [],
     interaction: ["GROUP_edit", "rename", "delete"],
     interaction_input: ["GROUP_edit", "duplicate", "delete"],
 

@@ -51,7 +51,8 @@
     <div class="partes">
         <span class="nome" data-title={show.name}>{show.name}</span>
         <div class="lista">
-            {#each partes as parte (parte.id)}
+            <!-- somun tela (01/12): no show da Bíblia não aparecem os botõezinhos de cada versículo -->
+            {#each show.reference?.type === "scripture" ? [] : partes as parte (parte.id)}
                 <button id={parte.id} class="parte context #pl_parte" style={parte.cor ? `border-color: ${parte.cor}66;` : ""} data-title="Ir para “{parte.nome}”<br>Botão direito: pôr no arranjo" on:click={() => pular(parte.indice)}>
                     {#if parte.cor}<i style="background-color: {parte.cor};" />{/if}
                     {parte.nome}
