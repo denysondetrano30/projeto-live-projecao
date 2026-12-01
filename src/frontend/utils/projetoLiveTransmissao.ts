@@ -116,7 +116,7 @@ function tornarProprio() {
     delete base.mascaras
     delete base.mascaraAtiva
     styles.update((a) => {
-        a[ESTILO_TRANSMISSAO] = { ...base, name: "Transmissão (OBS)" }
+        a[ESTILO_TRANSMISSAO] = { ...base, name: "Transmissão" }
         return a
     })
     atualizarEspelhoJuncao()

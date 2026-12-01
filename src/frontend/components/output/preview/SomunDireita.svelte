@@ -3,7 +3,10 @@
     // Só 2 botões de limpar à vista (letra e tudo); os outros limpar ficam no botão direito da
     // prévia. Controles de vídeo/áudio só quando tem mídia tocando. "Indo para a live": as prévias da
     // transmissão (16:9 e 9:16). Embaixo, o recado do diretor (antes ele flutuava no canto).
-    import { activePopup, activeTimers, outLocked, outputs, overlays, overlayTimers, playingAudio, playingMetronome, timers } from "../../../stores"
+    import { onMount } from "svelte"
+    import { Main } from "../../../../types/IPC/Main"
+    import { requestMain } from "../../../IPC/main"
+    import { activePopup, activeTimers, outLocked, outputs, overlays, overlayTimers, playingAudio, playingMetronome, projetoLiveObs, timers } from "../../../stores"
     import { temporizadorEmUso } from "../../../utils/projetoLiveContagem"
     import ProjetoLiveAoVivo from "../../main/ProjetoLiveAoVivo.svelte"
     import { getExtension, getMediaType } from "../../helpers/media"
@@ -33,7 +36,14 @@
     // somun tela (19/11, pedido dela): a linha do temporizador só aparece quando um está rodando, pausado
     // no meio, ou aparecendo no telão (também por cena). Terminou (00:00) e saiu do telão: some.
     $: temporizadorNoAr = temporizadorEmUso($activeTimers, [$outputs, $overlays, $timers])
-    $: temLive = !!$outputs.pl_transmissao || !!$outputs.pl_transmissao_vertical
+    // 30/11 (ela): com o somun live fechado (ou não conectado), o "Indo para a live" some — antes aparecia
+    // sempre, porque as saídas da transmissão existem mesmo sem ninguém recebendo.
+    onMount(async () => {
+        const lista = await requestMain(Main.PROJETO_LIVE_LIST)
+        if (lista) projetoLiveObs.set(lista)
+    })
+    $: liveConectado = $projetoLiveObs.some((o) => o.status === "connected")
+    $: temLive = liveConectado && (!!$outputs.pl_transmissao || !!$outputs.pl_transmissao_vertical)
 
     function limparLetra() {
         if ($outLocked) return

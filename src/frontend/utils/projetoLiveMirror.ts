@@ -71,6 +71,20 @@ function arrumarSaidaTransmissao(): boolean {
         }
         return false
     }
+    // 30/11: sem "OBS" nos nomes (regra dela). Renomeia o que já estava salvo com o nome antigo.
+    const NOME_SAIDA = "Transmissão"
+    if (atual && atual.name === "Transmissão (OBS)") {
+        outputs.update((a) => {
+            if (a[SAIDA_TRANSMISSAO]) a[SAIDA_TRANSMISSAO].name = NOME_SAIDA
+            return a
+        })
+    }
+    if ((get(styles) as any).pl_transmissao_estilo?.name === "Transmissão (OBS)") {
+        styles.update((a: any) => {
+            a.pl_transmissao_estilo.name = NOME_SAIDA
+            return a
+        })
+    }
     const b = tamanhoTransmissao()
     const estilo = estiloTransmissao()
     if (atual && atual.bounds?.width === b.width && atual.bounds?.height === b.height && (atual.style || "") === estilo && !!atual.ndi === ndiWanted) return false
@@ -78,7 +92,7 @@ function arrumarSaidaTransmissao(): boolean {
         a[SAIDA_TRANSMISSAO] = {
             ...clone(defaultOutput),
             ...(a[SAIDA_TRANSMISSAO] || {}),
-            name: "Transmissão (OBS)",
+            name: NOME_SAIDA,
             enabled: true,
             active: true,
             invisible: true,

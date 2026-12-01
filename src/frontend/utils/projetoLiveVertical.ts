@@ -63,6 +63,13 @@ export function garantirEstiloVertical() {
     garantirModelo()
     const existente = get(styles)[ESTILO_VERTICAL]
     if (existente) {
+        // 30/11: sem "OBS" no nome (regra dela)
+        if (existente.name === "Vertical (OBS)") {
+            styles.update((a) => {
+                a[ESTILO_VERTICAL].name = "Vertical"
+                return a
+            })
+        }
         // estilo criado antes de 19/11: a Bíblia usava o modelo de música (aviso "no scripture values")
         if (existente.templateScripture === MODELO_VERTICAL) {
             styles.update((a) => {
@@ -73,7 +80,7 @@ export function garantirEstiloVertical() {
         return
     }
     const estilo: Styles = {
-        name: "Vertical (OBS)",
+        name: "Vertical",
         aspectRatio: { width: LARGURA, height: ALTURA },
         fit: "blur",
         blurAmount: 40,
@@ -100,12 +107,18 @@ function arrumar(forcar = false) {
         return
     }
     garantirEstiloVertical()
+    if (atual && atual.name === "Transmissão vertical (OBS)") {
+        outputs.update((a) => {
+            if (a[SAIDA_VERTICAL]) a[SAIDA_VERTICAL].name = "Transmissão vertical"
+            return a
+        })
+    }
     if (!forcar && atual && atual.bounds?.width === LARGURA && atual.bounds?.height === ALTURA && atual.style === ESTILO_VERTICAL && atual.ndi && atual.ndiData?.name === NOME_NDI_VERTICAL) return
     outputs.update((a) => {
         a[SAIDA_VERTICAL] = {
             ...clone(defaultOutput),
             ...(a[SAIDA_VERTICAL] || {}),
-            name: "Transmissão vertical (OBS)",
+            name: "Transmissão vertical",
             enabled: true,
             active: true,
             invisible: true,

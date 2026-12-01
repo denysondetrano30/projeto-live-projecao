@@ -445,7 +445,7 @@
 
 {#if !somun}
 <!-- Projeto Live: o OBS se anuncia na rede; na primeira vez ele pergunta "Permitir?" -->
-<Title label="Projeto Live (OBS)" icon="record" />
+<Title label="somun live" icon="record" />
 
 {#if !$projetoLiveObs.length}
     <p class="projeto-live-empty">Procurando o OBS do Projeto Live na rede...</p>
