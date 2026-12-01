@@ -545,6 +545,9 @@ export function createLog(err: Error) {
 }
 
 export function autoErrorReport() {
+    // somun tela (01/12, decisão dela): não manda erros para os criadores do FreeShow.
+    const envioDeErros = false
+    if (!envioDeErros) return
     if (!isProd) return
     if (config.get("autoErrorReporting") === false) return
 
