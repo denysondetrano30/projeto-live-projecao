@@ -28,7 +28,7 @@ import { MODELO_BIBLIA_VERTICAL, modeloBibliaVertical, modeloLetraVertical } fro
 import { send } from "./request"
 
 export const SAIDA_VERTICAL = "pl_transmissao_vertical"
-export const NOME_NDI_VERTICAL = "Projeto Live - Telão vertical"
+export const NOME_NDI_VERTICAL = "somun tela vertical"
 export const ESTILO_VERTICAL = "pl_vertical"
 export const MODELO_VERTICAL = "pl_letra_vertical"
 

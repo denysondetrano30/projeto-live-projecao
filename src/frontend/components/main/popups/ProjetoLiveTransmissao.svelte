@@ -1,5 +1,5 @@
 <script lang="ts">
-    // Projeto Live: janela "Transmissão" — o que vai para a live (OBS), deitado e em pé lado a lado.
+    // Projeto Live: janela "Transmissão" — o que vai para a live, horizontal e vertical lado a lado.
     // A lógica fica em utils/projetoLiveTransmissao.ts.
     import { outputs, styles, templates } from "../../../stores"
     import { lerAjustes, mudar, voltarIgualAoTelao, type Ajustes, type Formato } from "../../../utils/projetoLiveTransmissao"
@@ -14,8 +14,8 @@
     import PreviewOutput from "../../output/preview/PreviewOutput.svelte"
 
     const formatos: { f: Formato; titulo: string; saida: string; largura: number }[] = [
-        { f: "h", titulo: "Deitada (16:9)", saida: "pl_transmissao", largura: 420 },
-        { f: "v", titulo: "Em pé (9:16)", saida: "pl_transmissao_vertical", largura: 190 }
+        { f: "h", titulo: "Horizontal (16:9)", saida: "pl_transmissao", largura: 420 },
+        { f: "v", titulo: "Vertical (9:16)", saida: "pl_transmissao_vertical", largura: 190 }
     ]
 
     let ajustes: { [f: string]: Ajustes } = {}
@@ -46,7 +46,7 @@
                 <h3>{item.titulo}</h3>
                 {#if item.f === "h"}
                     {#if a.proprio}
-                        <MaterialButton style="padding: 4px 8px;min-height: 0;" title="Apaga os ajustes próprios da transmissão deitada" on:click={voltarIgualAoTelao} white>Igual ao telão</MaterialButton>
+                        <MaterialButton style="padding: 4px 8px;min-height: 0;" title="Apaga os ajustes próprios da transmissão horizontal" on:click={voltarIgualAoTelao} white>Igual ao telão</MaterialButton>
                     {:else}
                         <span class="dica">igual ao telão</span>
                     {/if}
@@ -57,7 +57,7 @@
                 {#if a.existe}
                     <PreviewOutput outputId={item.saida} />
                 {:else}
-                    <p class="vazio">O OBS ainda não pediu esta saída.</p>
+                    <p class="vazio">O somun live ainda não pediu esta saída.</p>
                 {/if}
             </div>
 

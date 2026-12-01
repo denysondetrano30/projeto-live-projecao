@@ -259,7 +259,7 @@ export const mainResponses: MainResponses = {
         if (same) return
         obsData.update((a) => ({ ...a, enabled: true, ip: data.host, port: data.port, password: data.password }))
         connectToOBS().catch(() => null)
-        newToast("OBS conectado (Projeto Live)")
+        newToast("somun live conectado")
     },
     [ToMain.MEDIA_DOWNLOAD_PROGRESS]: (data) => {
         mediaDownloads.update((downloads) => {

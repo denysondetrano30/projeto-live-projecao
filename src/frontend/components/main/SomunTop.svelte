@@ -18,6 +18,9 @@
     import { requestMain, sendMain } from "../../IPC/main"
     import { popupData } from "../../stores"
     import { plRelatarInstall } from "../../utils/projetoLiveRelatar"
+    import { renomearSemObs } from "../../utils/projetoLiveNomes"
+    // 30/11: nomes antigos com "OBS" viram os nossos assim que as saídas carregam
+    $: if (Object.keys($outputs).length) renomearSemObs()
 
     // registro técnico do "Relatar problema" desde o começo
     plRelatarInstall()
@@ -205,7 +208,7 @@
 </span>
 
 <span class="direita">
-    <button class="botao" class:ativo={$activePopup === "projeto_live_transmissao"} data-title="Transmissão: o que vai para a live (deitado e em pé){ndiOk ? '<br>NDI ok' : '<br>NDI desligado'}" on:click={() => activePopup.set("projeto_live_transmissao")}>
+    <button class="botao" class:ativo={$activePopup === "projeto_live_transmissao"} data-title="Transmissão: o que vai para a live (horizontal e vertical){ndiOk ? '<br>NDI ok' : '<br>NDI desligado'}" on:click={() => activePopup.set("projeto_live_transmissao")}>
         <i class="bolinha" class:ok={ndiOk} />
         Transmissão
     </button>

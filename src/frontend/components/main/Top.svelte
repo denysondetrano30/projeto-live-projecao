@@ -119,7 +119,7 @@
         <TopButton id="edit" disabled={editDisabled} />
         <TopButton id="stage" />
         <!-- Projeto Live: janela "Transmissão" (o que vai para a live no OBS) -->
-        <MaterialButton style="border-radius: 0;border-bottom: 2px solid var(--primary);{$labelsDisabled ? '' : 'padding: 0.3em 1.2em;'}" title="Transmissão: o que vai para a live (deitado e em pé)" isActive={$activePopup === "projeto_live_transmissao"} on:click={() => activePopup.set("projeto_live_transmissao")}>
+        <MaterialButton style="border-radius: 0;border-bottom: 2px solid var(--primary);{$labelsDisabled ? '' : 'padding: 0.3em 1.2em;'}" title="Transmissão: o que vai para a live (horizontal e vertical)" isActive={$activePopup === "projeto_live_transmissao"} on:click={() => activePopup.set("projeto_live_transmissao")}>
             <Icon id="broadcast" size={1.5} white={$activePopup === "projeto_live_transmissao"} />
             {#if !$labelsDisabled}<span>Transmissão</span>{/if}
         </MaterialButton>

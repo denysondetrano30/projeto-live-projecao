@@ -448,7 +448,7 @@
 <Title label="somun live" icon="record" />
 
 {#if !$projetoLiveObs.length}
-    <p class="projeto-live-empty">Procurando o OBS do Projeto Live na rede...</p>
+    <p class="projeto-live-empty">Procurando o somun live na rede...</p>
 {/if}
 {#each $projetoLiveObs as obs (obs.id)}
     <InputRow>

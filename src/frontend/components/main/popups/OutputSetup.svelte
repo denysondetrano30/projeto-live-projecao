@@ -19,7 +19,7 @@
     const localTypes = classico ? localTypesTodos : localTypesTodos.filter((a) => a.id === "window")
 
     const networkTypesTodos = [
-        { id: "ndi", name: "NDI®", icon: "ndi", tip: "IP, OBS" },
+        { id: "ndi", name: "NDI®", icon: "ndi", tip: "IP, somun live" },
         { id: "omt", name: "OMT", icon: "omt", tip: "IP" },
         { id: "webrtc", name: "WebRTC", icon: "broadcast", tip: "WHIP, restream.io" },
         { id: "rtmp", name: "RTMP", icon: "broadcast", tip: "YouTube, Twitch, Facebook Live" }

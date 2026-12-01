@@ -24,7 +24,8 @@ import { requestMain } from "../IPC/main"
 
 const DEST_ID = "projeto-live-obs"
 const MIRROR_BITRATE_KBPS = 12000
-export const NOME_NDI = "Projeto Live - Telão"
+// 30/11: nome novo (sem "Projeto Live"); o live aceita este e o antigo.
+export const NOME_NDI = "somun tela"
 
 // O OBS sempre recebe uma saída escondida só para a transmissão (17/11, pedido da pessoa), e não a
 // Primária: sempre 1920x1080 (não depende do projetor nem do zoom do Windows), sem máscara, junção
@@ -252,7 +253,7 @@ async function apply() {
     if (!ffmpegAsked) {
         ffmpegAsked = true
         if (!(await checkFFmpeg())) {
-            newToast("O telão não vai para o OBS sem o FFmpeg")
+            newToast("O telão não vai para o somun live sem o FFmpeg")
             return
         }
     }
