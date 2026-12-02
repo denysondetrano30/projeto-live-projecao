@@ -25,6 +25,7 @@
     import Icons from "./Icons.svelte"
     import Textbox from "./Textbox.svelte"
     import Zoomed from "./Zoomed.svelte"
+    import { layoutClassico } from "../../utils/projetoLiveLayout"
 
     export let showId: string
     export let slide: Slide
@@ -194,6 +195,8 @@
     $: slideFilter = getSlideFilter(layoutSlide)
 
     function getOutputColor(color: string) {
+        // tela única (02/12): no nosso layout o slide no ar tem borda vermelha
+        if (!$layoutClassico) color = "#E5483B"
         if (output?.cached) {
             let rgb = color.includes("rgb") ? splitRgb(color) : hexToRgb(color)
             return "rgb(" + [rgb.r, rgb.g, rgb.b].join(" ") + " / 0.5);"
@@ -273,7 +276,7 @@
     $: highlightColor = $slideDeleteHighlight?.color || "#ff5454"
 </script>
 
-<div class="main" class:active class:focused style="{output?.color ? 'outline: 2px solid ' + getOutputColor(output.color) + ';' : ''}width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || noQuickEdit ? 100 / columns : 100}%;">
+<div class="main" class:active class:plNoAr={active && !$layoutClassico} class:focused style="{output?.color ? 'outline: 2px solid ' + getOutputColor(output.color) + ';' : ''}width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || noQuickEdit ? 100 / columns : 100}%;">
     <!-- group box -->
     {#if $fullColors}
         <div class="group_box" style="background-color: {color};" />
@@ -541,6 +544,10 @@
         outline: 2px solid var(--secondary-opacity);
         outline-offset: -1px;
         z-index: 2;
+    }
+    .main.active.plNoAr {
+        outline: 3px solid #e5483b;
+        outline-offset: -2px;
     }
     .main.active {
         /* outline: 3px solid var(--secondary); */

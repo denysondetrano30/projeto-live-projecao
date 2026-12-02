@@ -224,7 +224,7 @@
         {#if $outputDisplay && confirmar}
             Clique de novo para desligar
         {:else}
-            Telão {$outputDisplay ? "ligado" : "desligado"}
+            {#if $outputDisplay}<i class="bolinha noAr" /> Telão no ar{:else}Telão desligado{/if}
         {/if}
     </button>
     {#if !$outputDisplay && noPhysicalOutputWindows}
@@ -434,6 +434,9 @@
     }
     .bolinha.ok {
         background-color: #f2f2f2;
+    }
+    .bolinha.noAr {
+        background-color: #ffffff;
     }
     .telao.ligado {
         background-color: #e5483b;

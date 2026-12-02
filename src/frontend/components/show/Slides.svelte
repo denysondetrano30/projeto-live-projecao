@@ -21,6 +21,7 @@
     import Center from "../system/Center.svelte"
     import DropArea from "../system/DropArea.svelte"
     import ShowHeader from "./ShowHeader.svelte"
+    import { layoutClassico } from "../../utils/projetoLiveLayout"
 
     export let showId: string
     export let layout = ""
@@ -501,7 +502,8 @@
     <Autoscroll class={$focusMode || isLocked ? "" : "context #shows__close"} {offset} disabled={disableAutoScroll} {shouldSkipSmooth} bind:scrollElem style="display: flex;">
         <DropArea id="all_slides" selectChildren>
             <DropArea id="slides" hoverTimeout={0} selectChildren>
-                {#if !$focusMode}
+                <!-- tela única (02/12): no nosso layout a barra de cima é só a das partes (SomunPartes) -->
+                {#if !$focusMode && $layoutClassico}
                     <ShowHeader {showId} hideOptions={!layoutSlides?.length} />
                 {/if}
 

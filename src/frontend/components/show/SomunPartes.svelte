@@ -3,7 +3,9 @@
     // botõezinhos em cima dos slides. Substitui a aba "Grupos" da direita.
     // Clique: pula até a parte (rola e marca o 1º slide dela; não põe no telão — decisão de 19/11).
     // Botão direito no botãozinho: "Pôr esta parte no arranjo" (o que o clique da aba Grupos fazia).
-    import { activePopup, popupData, selected, showsCache } from "../../stores"
+    import { fade } from "svelte/transition"
+    import { activePopup, autoOpenedTimeline, popupData, selected, shows, showsCache, special } from "../../stores"
+    import { removeTemplatesFromShow } from "../helpers/show"
     import { _show } from "../helpers/shows"
 
     export let showId: string
@@ -42,10 +44,40 @@
     }
 
     function abrirExtras(aba: string) {
+        maisAberto = false
         popupData.set({ aba })
         activePopup.set("pl_show_extras")
     }
+
+    // tela única (02/12): a barra antiga de cima (ShowHeader) saiu; as opções dela vêm para o ⋯
+    let maisAberto = false
+    function alternarLinhaDoTempo() {
+        maisAberto = false
+        special.update((a) => ({ ...a, timelineActive: !a.timelineActive }))
+        autoOpenedTimeline.set(false)
+    }
+    function alternarTrava() {
+        maisAberto = false
+        const travar = !show?.locked
+        showsCache.update((a) => {
+            if (!a[showId]) return a
+            a[showId].locked = travar
+            removeTemplatesFromShow(showId)
+            return a
+        })
+        shows.update((a) => {
+            if (!a[showId]) return a
+            if (travar) a[showId].locked = true
+            else delete a[showId].locked
+            return a
+        })
+    }
+    function fecharFora(e: MouseEvent) {
+        if (!(e.target as HTMLElement).closest(".maisPartes")) maisAberto = false
+    }
 </script>
+
+<svelte:window on:mousedown={fecharFora} />
 
 {#if show}
     <div class="partes">
@@ -59,7 +91,16 @@
                 </button>
             {/each}
         </div>
-        <button class="extras" data-title="Arranjos, anotações, metadados e mídia desta música" on:click={() => abrirExtras("arranjos")}>⋯</button>
+        <div class="maisPartes">
+            <button class="extras" data-title="Arranjos, anotações, linha do tempo e travar" on:click={() => (maisAberto = !maisAberto)}>⋯</button>
+            {#if maisAberto}
+                <div class="menu" transition:fade={{ duration: 80 }}>
+                    <button on:click={() => abrirExtras("arranjos")}>Arranjos, anotações e metadados…</button>
+                    <button on:click={alternarLinhaDoTempo}>Linha do tempo{#if $special.timelineActive}<b>✓</b>{/if}</button>
+                    <button on:click={alternarTrava}>Travar alterações{#if show.locked}<b>✓</b>{/if}</button>
+                </div>
+            {/if}
+        </div>
     </div>
 {/if}
 
@@ -122,5 +163,35 @@
     }
     .extras:hover {
         background-color: #232323;
+    }
+    .maisPartes {
+        position: relative;
+    }
+    .menu {
+        position: absolute;
+        top: 32px;
+        inset-inline-end: 0;
+        min-width: 240px;
+        display: flex;
+        flex-direction: column;
+        padding: 6px;
+        border-radius: 8px;
+        border: 1px solid #3a3a3a;
+        background-color: #1c1c1c;
+        box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+        z-index: 60;
+    }
+    .menu button {
+        display: flex;
+        justify-content: space-between;
+        text-align: start;
+        padding: 7px 8px;
+        border: none;
+        border-radius: 5px;
+        background: transparent;
+        font-size: 0.9em;
+    }
+    .menu button:hover {
+        background-color: #2a2a2a;
     }
 </style>

@@ -26,6 +26,7 @@
     import DropArea from "../system/DropArea.svelte"
     import SelectElem from "../system/SelectElem.svelte"
     import { clipboardToProject, isProjectLinked } from "./project"
+    import { layoutClassico } from "../../utils/projetoLiveLayout"
 
     export let tree: Tree[]
     export let recentlyUsedList: any[] = []
@@ -265,7 +266,7 @@
 
 <svelte:window on:mousedown={mousedown} on:keydown|capture={handleKeydown} />
 
-<div id="projectArea" class="list {projectReadOnly ? '' : 'context #project'}">
+<div id="projectArea" class="list {projectReadOnly ? '' : 'context #project'}" class:plRoteiro={!$layoutClassico}>
     <Autoscroll {offset} bind:scrollElem timeout={150}>
         <!-- WIP dragging content to this sometimes does not drop it -->
         <DropArea id="project" selectChildren hoverTimeout={150} let:fileOver file>
@@ -504,12 +505,22 @@
         </div>
     {/if}
 
+    {#if !$layoutClassico}
+        <!-- tela única (02/12): "+ item" no fim do roteiro, no lugar do botão redondo -->
+        <div class="plMais">
+            <MaterialButton class="addButton" title={addMenuOpen ? "actions.close" : "context.addToProject"} style="width: 100%;" on:click={() => (addMenuOpen = !addMenuOpen)} on:dblclick={() => (addMenuOpen ? null : addSection())}>
+                <Icon id="add" size={1} style={addMenuOpen ? "transform: rotate(135deg);" : ""} white />
+                item
+            </MaterialButton>
+        </div>
+    {:else}
     <FloatingInputs gradient style="width: 50px;height: 50px;border: none;">
         <!-- {addMenuOpen ? 'border-color: white;' : ''} -->
         <MaterialButton class="addButton" title={addMenuOpen ? "actions.close" : "context.addToProject"} style="width: 50px;height: 50px;" on:click={() => (addMenuOpen = !addMenuOpen)} on:dblclick={() => (addMenuOpen ? null : addSection())}>
             <Icon id="add" size={1.5} style={addMenuOpen ? "transform: rotate(135deg);" : ""} white />
         </MaterialButton>
     </FloatingInputs>
+    {/if}
 {/if}
 
 <style>
@@ -610,6 +621,23 @@
 
     /* add menu */
 
+    .plRoteiro :global(button.tab.isActive) {
+        border-left-color: #e5483b !important;
+    }
+    .plMais {
+        padding: 8px;
+        border-top: 1px solid #2a2a2a;
+    }
+    .plMais :global(button) {
+        justify-content: center !important;
+        gap: 6px;
+        border: 1px solid #3a3a3a !important;
+        border-radius: 7px !important;
+        color: #a8a8a8;
+    }
+    .plMais :global(button:hover) {
+        color: #f2f2f2;
+    }
     .addMenu {
         position: absolute;
         bottom: 70px; /* 10px + 50px + 10px */
