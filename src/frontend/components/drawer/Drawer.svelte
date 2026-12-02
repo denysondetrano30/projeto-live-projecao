@@ -25,6 +25,7 @@
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Resizeable from "../system/Resizeable.svelte"
     import Info from "./info/Info.svelte"
+    import SomunBusca from "./SomunBusca.svelte"
 
     const minHeight = 40
     const topHeight = 40
@@ -229,6 +230,7 @@
 
     function searchKeydown(e: KeyboardEvent) {
         if (e.key === "Escape") {
+            buscaAberta = false
             searchActive = false
             searchValue = ""
         }
@@ -259,7 +261,6 @@
     const plMais: { id: string; aba: string; sub?: string; nome: string; icone: string }[] = [
         { id: "overlays", aba: "overlays", nome: "Sobreposições", icone: "overlays" },
         { id: "timer", aba: "functions", sub: "timer", nome: "Temporizadores", icone: "timer" },
-        { id: "actions", aba: "functions", sub: "actions", nome: "Ações", icone: "actions" },
         { id: "scenes", aba: "functions", sub: "scenes", nome: "Cenas", icone: "scene" }
     ]
     function plAbrir(id: string) {
@@ -288,9 +289,26 @@
     $: plSubFuncoes = $drawerTabsData.functions?.activeSubTab || ""
     $: plMaisAtivo = activeTab === "overlays" ? plMais[0] : activeTab === "functions" ? plMais.find((m) => m.sub === plSubFuncoes) || null : null
     $: plExtraAtivo = activeTab === "projectors" ? tabs.find((t) => t.id === activeTab) : null
+    // tela única (02/12): Ações saiu da fileira e abre pelo ⋯ de cima
+    $: plAcoesAtivo = activeTab === "functions" && plSubFuncoes === "actions"
+
+    // busca única (02/12): lista com o que a busca acha nas outras partes
+    let buscaAberta = false
+    function fecharBuscaFora(e: MouseEvent) {
+        const alvo = e.target as HTMLElement
+        if (!alvo.closest(".busca") && !alvo.closest(".drawer_search")) buscaAberta = false
+    }
+    function buscarNaBiblia(texto: string) {
+        buscaAberta = false
+        plAbrir("scripture")
+        setTimeout(() => {
+            searchValue = texto
+            searchElem?.focus()
+        }, 80)
+    }
 </script>
 
-<svelte:window on:mouseup={mouseup} on:mousemove={mousemove} on:keydown={keydown} />
+<svelte:window on:mouseup={mouseup} on:mousemove={mousemove} on:keydown={keydown} on:mousedown={fecharBuscaFora} />
 
 <!-- <Resizeable id="drawer" side="bottom" minWidth={50}> -->
 <section class="drawer" style="height: {height}px">
@@ -336,6 +354,9 @@
                 {#if plVisivel("masks")}
                     <button class="plAba" class:ativa={activeTab === "masks"} data-title="Máscaras" on:click={() => plAbrir("masks")} on:dblclick={closeDrawer}>Máscaras</button>
                 {/if}
+                {#if plAcoesAtivo}
+                    <button class="plAba ativa" data-title="Aberto pelo ⋯ de cima" on:click={() => plAbrir("shows")}>Ações ×</button>
+                {/if}
                 {#if plExtraAtivo}
                     <button class="plAba ativa" data-title="Aberto pelo ⋯ de cima" on:click={() => plAbrir("shows")}><T id={plExtraAtivo.name} /> ×</button>
                 {/if}
@@ -356,13 +377,28 @@
         </span>
         {/if}
 
-        <input bind:this={searchElem} class:hidden={!searchActive && !searchValue.length} class="search edit drawer_search" type="text" placeholder={translateText("main.search...", $dictionary)} bind:value={searchValue} on:input={search} on:keydown={searchKeydown} use:selectTextOnFocus />
-        {#if !searchActive && !searchValue.length}
+        <input
+            bind:this={searchElem}
+            class:hidden={$layoutClassico && !searchActive && !searchValue.length}
+            class:plBusca={!$layoutClassico}
+            class="search edit drawer_search"
+            type="text"
+            placeholder={$layoutClassico ? translateText("main.search...", $dictionary) : "procurar música, versículo, vídeo…"}
+            bind:value={searchValue}
+            on:input={() => {
+                buscaAberta = true
+                search()
+            }}
+            on:focus={() => (buscaAberta = true)}
+            on:keydown={searchKeydown}
+            use:selectTextOnFocus
+        />
+        {#if $layoutClassico && !searchActive && !searchValue.length}
             <Button class="search" style="border-bottom: 2px solid var(--secondary);" on:click={() => (searchActive = true)} title={translateText("tabs.search_tip [Ctrl+F]")} bold={false}>
                 <Icon id="search" size={1.4} white right={!$labelsDisabled && !$focusMode} />
                 {#if !$labelsDisabled && !$focusMode}<p style="opacity: 0.8;font-size: 1.1em;"><T id="main.search" /></p>{/if}
             </Button>
-        {:else}
+        {:else if $layoutClassico || searchValue.length}
             {#if $activeDrawerTab === "scripture"}
                 <div class="clearSearch autocomplete">
                     <Icon id="autofill" white />
@@ -388,6 +424,10 @@
         {/if}
     </div>
 
+    {#if !$layoutClassico && buscaAberta}
+        <SomunBusca texto={searchValue} abaAtiva={$activeDrawerTab} on:fechar={() => (buscaAberta = false)} on:biblia={(e) => buscarNaBiblia(e.detail)} />
+    {/if}
+
     <div class="content">
         {#if $activeDrawerTab !== "fundos"}
             <Resizeable id="leftPanelDrawer">
@@ -405,6 +445,7 @@
 
 <style>
     section {
+        position: relative;
         display: flex;
         flex-direction: column;
         width: 100%;
@@ -529,6 +570,15 @@
     .search:focus {
         outline: 2px solid var(--secondary);
         outline-offset: -2px;
+    }
+    .search.plBusca {
+        width: 340px;
+        min-width: 220px;
+        margin: 3px 6px 3px 0;
+        padding-inline-start: 12px;
+        border: 1px solid #3a3a3a;
+        border-radius: 7px;
+        background-color: #1c1c1c;
     }
     .search::placeholder {
         color: inherit;

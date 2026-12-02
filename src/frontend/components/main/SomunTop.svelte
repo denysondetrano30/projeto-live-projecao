@@ -247,11 +247,12 @@
     {/if}
 
     <div class="mais">
-        <button class="botao tresPontos" class:vermelho={desenhoAtivo} class:ativo={maisAberto} data-title="Mais: desenhar, projetores e configurações" on:click={() => (maisAberto = !maisAberto)}>⋯</button>
+        <button class="botao tresPontos" class:vermelho={desenhoAtivo} class:ativo={maisAberto} data-title="Mais: ações, desenhar, projetores e configurações" on:click={() => (maisAberto = !maisAberto)}>⋯</button>
         {#if maisAberto}
             <div class="lista direitaLista" transition:fade={{ duration: 80 }}>
                 <button class="item" on:click={() => abrirMais(abrirPadroes)}><Icon id="edit" size={1} white /> <span>Aparência da Bíblia e das músicas</span></button>
                 <button class="item" on:click={() => abrirMais(() => activePage.set("draw"))}><Icon id="draw" size={1} white /> <span>Desenhar</span></button>
+                <button class="item" on:click={() => abrirMais(() => abrirGaveta("actions"))}><Icon id="actions" size={1} white /> <span>Ações</span></button>
                 <button class="item" on:click={() => abrirMais(() => abrirGaveta("projectors"))}><Icon id="pl_projetor" size={1} white /> <span>Projetores</span></button>
                 {#if !settingsDisabled}
                     <button class="item" on:click={() => abrirMais(() => activePage.set("settings"))}><Icon id="settings" size={1} white /> <span>Configurações</span></button>

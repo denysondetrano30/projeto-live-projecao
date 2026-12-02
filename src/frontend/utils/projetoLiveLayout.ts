@@ -9,7 +9,7 @@
 import { derived, get, writable } from "svelte/store"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { clone } from "../components/helpers/array"
-import { activeDrawerTab, activePage, activeProject, drawer, loaded, projects, projectView, special, theme, themes } from "../stores"
+import { activeDrawerTab, activePage, activeProject, drawer, drawerTabsData, loaded, projects, projectView, special, theme, themes } from "../stores"
 import { openProject } from "../components/show/project"
 import { updateThemeValues } from "./updateSettings"
 
@@ -48,9 +48,17 @@ export function definirLayoutClassico(classico: boolean) {
 }
 
 // "⋯" > Máscaras / Projetores: abas da gaveta que saíram da lista de abas
-export function abrirGaveta(aba: "masks" | "projectors") {
+export function abrirGaveta(aba: "masks" | "projectors" | "actions") {
     activePage.set("show")
-    activeDrawerTab.set(aba as any)
+    if (aba === "actions") {
+        // tela única (02/12): Ações fica na aba Funções, sub-aba Ações
+        drawerTabsData.update((a) => {
+            if (!a.functions) a.functions = { enabled: true, activeSubTab: "actions" }
+            else a.functions.activeSubTab = "actions"
+            return a
+        })
+        activeDrawerTab.set("functions" as any)
+    } else activeDrawerTab.set(aba as any)
     if (get(drawer).height <= 40) drawer.set({ height: 300, stored: get(drawer).height })
 }
 
