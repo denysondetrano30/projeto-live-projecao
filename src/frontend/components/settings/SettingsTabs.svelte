@@ -51,7 +51,7 @@
     </Button>
 {/if}
 
-<div class="main">
+<div class="main" class:somunLista={!$layoutClassico}>
     {#each activeTabs as tab}
         <Button id="button" on:click={() => settingsTab.set(tab)} active={$settingsTab === tab} bold={false}>
             <Icon id={tab} right white={$settingsTab === tab} />
@@ -79,5 +79,30 @@
 
     .main :global(button.active) {
         background-color: var(--primary-darker);
+    }
+
+    /* somun tela (02/12): a lista com a cara das Configurações do live */
+    .somunLista {
+        gap: 4px;
+        padding: 10px 8px;
+        background-color: #1c1c1c;
+    }
+    .somunLista :global(#button) {
+        padding: 0.45em 0.8em;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        background-color: transparent !important;
+        color: #a8a8a8;
+    }
+    .somunLista :global(#button svg) {
+        display: none;
+    }
+    .somunLista :global(#button:hover) {
+        background-color: #232323 !important;
+    }
+    .somunLista :global(#button.active) {
+        background-color: #232323 !important;
+        border-color: #3a3a3a;
+        color: #f2f2f2;
     }
 </style>

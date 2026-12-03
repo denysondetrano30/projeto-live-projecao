@@ -19,6 +19,7 @@
     import { popupData } from "../../stores"
     import { plRelatarInstall } from "../../utils/projetoLiveRelatar"
     import { renomearSemObs } from "../../utils/projetoLiveNomes"
+    import { configCancelar, configPendente, configSalvar } from "../../utils/somunConfig"
     // 30/11: nomes antigos com "OBS" viram os nossos assim que as saídas carregam
     $: if (Object.keys($outputs).length) renomearSemObs()
 
@@ -164,6 +165,15 @@
 </script>
 
 <svelte:window on:mousedown={fecharAoClicarFora} />
+
+<!-- Configurações (02/12): saiu sem Salvar nem Cancelar -->
+{#if $configPendente && $activePage !== "settings"}
+    <div class="pendente" transition:fade={{ duration: 100 }}>
+        <span>As mudanças nas Configurações não foram salvas.</span>
+        <button class="botao" on:click={configCancelar}>Desfazer</button>
+        <button class="botao salvarPendente" on:click={configSalvar}>Salvar</button>
+    </div>
+{/if}
 
 <span class="esquerda">
     <div class="marca" data-title="somun tela">
@@ -473,6 +483,28 @@
     .duas small {
         color: #8c8c8c;
         font-size: 0.85em;
+    }
+    .pendente {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px 8px 14px;
+        border-radius: 8px;
+        border: 1px solid #3a3a3a;
+        background-color: #1c1c1c;
+        box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+        z-index: 300;
+        font-size: 0.9em;
+    }
+    .salvarPendente {
+        background-color: #ffffff !important;
+        color: #141414;
+        border-color: #ffffff !important;
+        font-weight: 600;
     }
     .semTelao {
         position: absolute;

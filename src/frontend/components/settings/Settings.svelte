@@ -33,6 +33,25 @@
     import { somunAbas, somunNomes } from "./somun/somunAbas"
     import { special } from "../../stores"
     import MaterialToggleSwitch from "../inputs/MaterialToggleSwitch.svelte"
+    import { onDestroy, onMount } from "svelte"
+    import { activePage } from "../../stores"
+    import { configCancelar, configIniciar, configSaiu, configSalvar } from "../../utils/somunConfig"
+
+    // somun tela (02/12, decisão dela): Cancelar e Salvar no pé, igual ao live. Sair sem salvar pergunta.
+    onMount(() => {
+        if (!$layoutClassico) configIniciar()
+    })
+    onDestroy(() => {
+        if (!$layoutClassico) configSaiu()
+    })
+    function salvar() {
+        configSalvar()
+        activePage.set("show")
+    }
+    function cancelar() {
+        configCancelar()
+        activePage.set("show")
+    }
 
     $: tabId = $settingsTab
     // somun tela (30/11): as nossas Configurações (Geral, Telas, Som, Conexões, Arquivos e cópias, Avançado).
@@ -64,7 +83,8 @@
     let showGlobalOutputOptions = false
 </script>
 
-<main>
+<main class:somunCfg={somun}>
+    {#if !somun || tabId === "profiles"}
     <div class="title" style={scrolled ? "box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);" : ""}>
         <h2>
             {#if somun && tabId === "profiles"}
@@ -93,6 +113,7 @@
             {/if}
         </div>
     </div>
+    {/if}
 
     <div class="scroll" style={tabId === "audio" && !somun ? "--padding: 20px;" : ""} on:scroll={scroll}>
         {#if somun && tabId === "general"}
@@ -152,6 +173,13 @@
             <OtherButtons />
         {/if}
     </div>
+
+    {#if somun}
+        <div class="pe">
+            <button class="cancelar" on:click={cancelar}>Cancelar</button>
+            <button class="salvar" on:click={salvar}>Salvar</button>
+        </div>
+    {/if}
 </main>
 
 <style>
@@ -197,8 +225,71 @@
         z-index: 1;
     }
 
+    /* somun tela (02/12): a cara das Configurações do live */
+    .somunCfg {
+        background-color: #1c1c1c;
+        --padding: 60px;
+    }
+    .somunCfg .scroll {
+        padding-top: 18px;
+    }
+    .somunCfg :global(h3) {
+        color: #8c8c8c;
+        font-size: 0.78em;
+        font-weight: 500;
+        letter-spacing: 1px;
+        margin-top: 24px;
+        margin-bottom: 4px;
+    }
+    .somunCfg :global(h3 svg) {
+        display: none;
+    }
+    .somunCfg :global(.togglefield) {
+        border-bottom-color: #2a2a2a;
+        padding-inline: 0;
+    }
+    .somunCfg :global(.togglefield .label-text) {
+        font-size: 0.95rem;
+    }
+    .somunCfg :global(.togglefield .background),
+    .somunCfg :global(.togglefield .underline) {
+        display: none;
+    }
+    .pe {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 12px var(--padding);
+        border-top: 1px solid #2a2a2a;
+        background-color: #1c1c1c;
+    }
+    .pe button {
+        font-family: inherit;
+        font-size: 0.92em;
+        padding: 7px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .cancelar {
+        color: #f2f2f2;
+        background-color: #232323;
+        border: 1px solid #3a3a3a;
+    }
+    .cancelar:hover {
+        background-color: #2a2a2a;
+    }
+    .salvar {
+        color: #141414;
+        background-color: #ffffff;
+        border: none;
+        font-weight: 600;
+    }
+    .salvar:hover {
+        background-color: #e6e6e6;
+    }
+
     @media (max-width: 1300px) {
-        main {
+        main:not(.somunCfg) {
             --padding: 100px;
         }
     }
