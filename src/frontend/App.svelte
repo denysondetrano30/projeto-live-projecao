@@ -12,6 +12,8 @@
     import ProgressPanel from "./components/main/ProgressPanel.svelte"
     import MenuBar from "./components/main/MenuBar.svelte"
     import Popup from "./components/main/Popup.svelte"
+    import SomunEditorFundo from "./components/main/SomunEditorFundo.svelte"
+    import { editorFundo } from "./utils/projetoLiveFundosCriados"
     import ProfileSelector from "./components/main/ProfileSelector.svelte"
     import Recorder from "./components/main/Recorder.svelte"
     import StatusIndicator from "./components/main/StatusIndicator.svelte"
@@ -88,6 +90,9 @@
             <MediaSource />
         {:else if $loaded}
             <Popup />
+            {#if $editorFundo}
+                <SomunEditorFundo />
+            {/if}
             <QuickSearch />
             <Toast />
             <ProjetoLiveAoVivo modo={$layoutClassico || $activePage !== "show" ? "flutuante" : "oculto"} />

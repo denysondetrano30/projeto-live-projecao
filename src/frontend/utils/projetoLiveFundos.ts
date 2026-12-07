@@ -8,6 +8,7 @@
 import { get } from "svelte/store"
 import { media, outputs, special } from "../stores"
 import { idDoTelao } from "./projetoLivePadroes"
+import { cfgDe, ehCriado } from "./projetoLiveFundosCriados"
 
 export const PREFIXO = "somun:"
 
@@ -47,6 +48,11 @@ export function estiloDe(id: string) {
 }
 
 export function ajustesDe(id: string, todos: any = get(media)): AjustesFundo {
+    // 07/12: num fundo criado no editor, o painel começa no que foi salvo (velocidade e intensidade em 100%)
+    if (ehCriado(id)) {
+        const c = cfgDe(id, todos)
+        return { cor1: c.c1, cor2: c.c2, mistura: c.mix, velocidade: 100, intensidade: 100, grao: c.grao, tingir: 0, ...(todos?.[id]?.plFundo || {}) }
+    }
     const padrao = ehFundoSomun(id) ? PADRAO_SOMUN : PADRAO_VIDEO
     return { ...padrao, ...(todos?.[id]?.plFundo || {}) }
 }

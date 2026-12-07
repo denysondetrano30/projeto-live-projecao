@@ -7,9 +7,10 @@
     import { Main } from "../../../../types/IPC/Main"
     import { ToMain } from "../../../../types/IPC/ToMain"
     import { destroyMain, receiveToMain, sendMain } from "../../../IPC/main"
-    import { outLocked, outputs, selected, special } from "../../../stores"
+    import { media, outLocked, outputs, selected, special } from "../../../stores"
     import { FUNDOS, adicionarMeusFundos, meusFundos, tirarMeuFundo } from "../../../utils/projetoLiveFundos"
     import { porFundo } from "../../../utils/projetoLiveFundosAcoes"
+    import { cfgDe, editorFundo, fundosCriados, miniaturaCriado, tirarCriado } from "../../../utils/projetoLiveFundosCriados"
     import { mediaExtensions } from "../../../values/extensions"
     import { getExtension, getMediaType, loadThumbnail } from "../../helpers/media"
     import { getFirstActiveOutput } from "../../helpers/output"
@@ -19,6 +20,15 @@
     $: bg = (getFirstActiveOutput($outputs) as any)?.out?.background
     $: noAr = bg?.plFundo || bg?.type === "somun" ? bg?.path || bg?.id || "" : ""
     $: meus = meusFundos($special)
+    // 07/12: os fundos criados no editor "Criar fundo" (miniatura = um quadro parado do desenho)
+    $: criados = fundosCriados($special)
+    let minisCriados: { [id: string]: { chave: string; url: string } } = {}
+    $: criados.forEach((f) => {
+        const cfg = cfgDe(f.id, $media)
+        const chave = JSON.stringify(cfg)
+        if (minisCriados[f.id]?.chave === chave) return
+        minisCriados = { ...minisCriados, [f.id]: { chave, url: miniaturaCriado(cfg) } }
+    })
 
     function escolher(id: string, nome: string) {
         if ($outLocked) return
@@ -64,12 +74,12 @@
         adicionarMeusFundos(arquivos)
     }
 
-    // botão direito: tirar da lista
-    let menu: { path: string; x: number; y: number } | null = null
-    function abrirMenu(e: MouseEvent, path: string) {
+    // botão direito: tirar da lista (num fundo criado também "Editar")
+    let menu: { path: string; criado: boolean; x: number; y: number } | null = null
+    function abrirMenu(e: MouseEvent, path: string, criado = false) {
         e.preventDefault()
         e.stopPropagation()
-        menu = { path, x: e.clientX, y: e.clientY }
+        menu = { path, criado, x: e.clientX, y: e.clientY }
     }
 </script>
 
@@ -80,6 +90,15 @@
         {#each FUNDOS as f}
             <button class="cartao" class:ativo={noAr === f.id} on:click={() => escolher(f.id, f.nome)} title={noAr === f.id ? "Tirar do telão" : "Pôr no telão"}>
                 <div class="mini"><SomunFundo id={f.id} /></div>
+                <span>{f.nome}</span>
+            </button>
+        {/each}
+
+        {#each criados as f (f.id)}
+            <button class="cartao" class:ativo={noAr === f.id} on:click={() => escolher(f.id, f.nome)} on:contextmenu={(e) => abrirMenu(e, f.id, true)} title={noAr === f.id ? "Tirar do telão" : "Pôr no telão"}>
+                <div class="mini">
+                    {#if minisCriados[f.id]?.url}<img src={minisCriados[f.id].url} alt="" draggable="false" />{/if}
+                </div>
                 <span>{f.nome}</span>
             </button>
         {/each}
@@ -95,6 +114,11 @@
             </SelectElem>
         {/each}
 
+        <button class="cartao novo" on:click={() => editorFundo.set({ id: null })} title="Montar um fundo do seu jeito: forma, acabamento, cor e movimento">
+            <span class="mais">+</span>
+            <span>Criar fundo</span>
+        </button>
+
         <button class="cartao novo" on:click={adicionar} title="Escolher vídeos ou imagens do computador (ou arraste para cá)">
             <span class="mais">+</span>
             <span>Adicionar fundo</span>
@@ -105,9 +129,20 @@
 
 {#if menu}
     <div class="menu" style="left: {menu.x}px; top: {menu.y}px;">
+        {#if menu.criado}
+            <button
+                on:click={() => {
+                    if (menu) editorFundo.set({ id: menu.path })
+                    menu = null
+                }}>Editar</button
+            >
+        {/if}
         <button
             on:click={() => {
-                if (menu) tirarMeuFundo(menu.path)
+                if (menu) {
+                    if (menu.criado) tirarCriado(menu.path)
+                    else tirarMeuFundo(menu.path)
+                }
                 menu = null
             }}>Tirar dos fundos</button
         >

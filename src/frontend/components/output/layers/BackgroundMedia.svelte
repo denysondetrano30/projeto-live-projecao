@@ -18,6 +18,8 @@
     import { ajustesDe, temAjusteDeVideo } from "../../../utils/projetoLiveFundos"
     import SomunEfeitos from "./SomunEfeitos.svelte"
     import SomunFundo from "./SomunFundo.svelte"
+    import SomunFundoCriado from "./SomunFundoCriado.svelte"
+    import { ehCriado } from "../../../utils/projetoLiveFundosCriados"
 
     export let outputId = ""
 
@@ -72,7 +74,11 @@
     {#if plSemVideo}
         <!-- vídeo escondido nesta saída -->
     {:else if type === "somun"}
-        <SomunFundo {id} on:loaded />
+        {#if ehCriado(id)}
+            <SomunFundoCriado {id} on:loaded />
+        {:else}
+            <SomunFundo {id} on:loaded />
+        {/if}
     {:else if type === "media"}
         <!-- on:ended={videoEnded} -->
         <!-- sempre dentro do SomunEfeitos: o primeiro ajuste no painel não recomeça o vídeo -->
