@@ -390,3 +390,30 @@ export function voltarAoPadrao(id: string) {
 export function temPadraoDeFabrica(id: string) {
     return id === MODELO_BIBLIA_VERTICAL || id === MODELO_LETRA_VERTICAL || id === MODELO_MUSICA_TELAO || !!modeloDeFabrica(id)
 }
+
+// ---------------------------------------------------------------- modelos antigos de fábrica (07/12)
+
+// Os modelos "Bíblia" e "Bíblia Lower Third" do somun só entravam em instalação nova (createData). Num PC
+// onde o FreeShow/tela já estava instalado antes, ficava o modelo original do FreeShow (caixa escura, texto à
+// esquerda e o nome da tradução) — ela viu isso no PC de casa em 07/12. Ao abrir, um modelo que ainda está
+// IDÊNTICO ao original do FreeShow (nunca mexido) vira o do somun. Modelo que ela mudou não é tocado.
+const ORIGINAIS_FREESHOW: Record<string, string> = {
+    scripture: "top: 30px;left: 30px;width: 1860px;height: 865px;background-color: rgb(0 0 0 / 0.4);border-radius: 20px;padding: 25px;",
+    scriptureLT: "left:30px;top:765px;width:1860px;height:238px;border-radius:20px;padding:25px;background-color:#FFFFFF;"
+}
+export function atualizarModelosAntigosDaBiblia() {
+    const trocar: Record<string, any> = {}
+    const todos = get(templates)
+    Object.entries(ORIGINAIS_FREESHOW).forEach(([id, estiloOriginal]) => {
+        const t: any = todos[id]
+        if (!t?.items?.length) return
+        const estilo = String(t.items[0]?.style || "").replace(/\s/g, "")
+        const temNomeDaTraducao = JSON.stringify(t.items).includes("{scripture_name}")
+        if (estilo !== estiloOriginal.replace(/\s/g, "") || !temNomeDaTraducao) return
+        const novo = modeloDeFabrica(id)
+        if (novo) trocar[id] = novo
+    })
+    if (!Object.keys(trocar).length) return
+    templates.update((a) => ({ ...a, ...trocar }))
+    console.info("[somun] modelos antigos da Bíblia trocados pelos do somun:", Object.keys(trocar).join(", "))
+}

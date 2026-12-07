@@ -20,6 +20,7 @@ import { autoOpenLastUsedProfile, openProfileByName } from "./profile"
 import { receiveOUTPUTasOUTPUT, remoteListen, setupMainReceivers } from "./receivers"
 import { destroy, receive, send, setBeforeOutputSend } from "./request"
 import { save, unsavedUpdater } from "./save"
+import { atualizarModelosAntigosDaBiblia } from "./projetoLivePadroes"
 
 let initialized = false
 let startupProfile = ""
@@ -79,6 +80,8 @@ async function startupMain() {
     remoteListen()
     // Projeto Live: texto do telão vira legenda no OBS
     startProjetoLiveCaption()
+    // somun (07/12): Bíblia com o modelo antigo de fábrica do FreeShow vira a do somun
+    atualizarModelosAntigosDaBiblia()
 
     const hasProfiles = Object.keys(get(profiles)).filter((a) => a !== "admin").length > 0
     if (!hasProfiles || get(activeProfile) !== null) checkStartupActions()
