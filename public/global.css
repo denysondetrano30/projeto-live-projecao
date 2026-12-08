@@ -5,6 +5,20 @@
     src: url("./fonts/Outfit-var.ttf") format("truetype");
     font-weight: 100 900;
 }
+/* somun (08/12): fontes da aba "Texto" do editor de fundos (OFL; ver fonts/Fontes-do-texto-LICENCA.txt) */
+@font-face {
+    font-family: "Bebas Neue";
+    src: url("./fonts/BebasNeue.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Cormorant Garamond";
+    src: url("./fonts/CormorantGaramond-600.woff2") format("woff2");
+    font-weight: 600;
+}
+@font-face {
+    font-family: "Great Vibes";
+    src: url("./fonts/GreatVibes.woff2") format("woff2");
+}
 @font-face {
     font-family: "CMGSans";
     src: url("./fonts/CMGSans-Medium.woff2") format("woff2");

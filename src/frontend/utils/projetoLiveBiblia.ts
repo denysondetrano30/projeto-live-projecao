@@ -6,46 +6,41 @@
 // fábrica; cada igreja importa a sua. Roda uma vez por instalação (special.plBibliaPadrao): se ela tirar a
 // Bíblia Livre depois, ela não volta sozinha.
 
-import { get } from "svelte/store";
-import { scriptures, special } from "../stores";
-import { setActiveScripture } from "../converters/bible";
+import { get } from "svelte/store"
+import { scriptures, special } from "../stores"
+import { setActiveScripture } from "../converters/bible"
 
-export const ID_BIBLIA_LIVRE = "pl_biblia_livre";
+export const ID_BIBLIA_LIVRE = "pl_biblia_livre"
 export const NOVA_BIBLIA_VIVA = {
-  name: "Nova Bíblia Viva (aberta)",
-  api: true,
-  id: "941380703fcb500c-01",
-  copyright:
-    "Biblica® Open Nova Bíblia Viva™ Copyright © 2007, 2010 by Biblica, Inc. Licença Creative Commons Atribuição-CompartilhaIgual 4.0.",
-};
+    name: "Nova Bíblia Viva (aberta)",
+    api: true,
+    id: "941380703fcb500c-01",
+    copyright: "Biblica® Open Nova Bíblia Viva™ Copyright © 2007, 2010 by Biblica, Inc. Licença Creative Commons Atribuição-CompartilhaIgual 4.0."
+}
 
 export function garantirBibliaEmPortugues() {
-  if (get(special)?.plBibliaPadrao) return;
+    if (get(special)?.plBibliaPadrao) return
 
-  // o arquivo é copiado de dentro do app para a pasta de Bíblias na primeira vez que for aberto
-  // (electron/IPC/responsesMain.ts, loadScripture); aqui só entra na lista
-  if (!get(scriptures)[ID_BIBLIA_LIVRE]) {
-    scriptures.update((a) => {
-      a[ID_BIBLIA_LIVRE] = { name: "Bíblia Livre", id: ID_BIBLIA_LIVRE } as any;
-      return a;
-    });
-  }
+    // o arquivo é copiado de dentro do app para a pasta de Bíblias na primeira vez que for aberto
+    // (electron/IPC/responsesMain.ts, loadScripture); aqui só entra na lista
+    if (!get(scriptures)[ID_BIBLIA_LIVRE]) {
+        scriptures.update((a) => {
+            a[ID_BIBLIA_LIVRE] = { name: "Bíblia Livre", id: ID_BIBLIA_LIVRE } as any
+            return a
+        })
+    }
 
-  if (
-    !Object.values(get(scriptures)).some(
-      (s: any) => s?.api && s?.id === NOVA_BIBLIA_VIVA.id,
-    )
-  ) {
-    scriptures.update((a) => {
-      a.pl_nova_biblia_viva = { ...NOVA_BIBLIA_VIVA } as any;
-      return a;
-    });
-  }
+    if (!Object.values(get(scriptures)).some((s: any) => s?.api && s?.id === NOVA_BIBLIA_VIVA.id)) {
+        scriptures.update((a) => {
+            a.pl_nova_biblia_viva = { ...NOVA_BIBLIA_VIVA } as any
+            return a
+        })
+    }
 
-  setActiveScripture(ID_BIBLIA_LIVRE);
-  special.update((a) => {
-    a.plBibliaPadrao = true;
-    return a;
-  });
-  console.info("[somun] Bíblia Livre pronta e escolhida como padrão");
+    setActiveScripture(ID_BIBLIA_LIVRE)
+    special.update((a) => {
+        a.plBibliaPadrao = true
+        return a
+    })
+    console.info("[somun] Bíblia Livre pronta e escolhida como padrão")
 }

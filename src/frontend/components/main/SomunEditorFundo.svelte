@@ -8,6 +8,7 @@
     import { media, special } from "../../stores"
     import { ACABAMENTOS, CFG_INICIO, FORMAS, PALETAS_EDITOR, cfgDe, criarDesenho, editorFundo, fundosCriados, nomeAutomatico, salvarCriado } from "../../utils/projetoLiveFundosCriados"
     import type { CfgCriado, Desenho } from "../../utils/projetoLiveFundosCriados"
+    import { FONTES_TEXTO, MISTURAS_TEXTO, PAREDES, TITULOS } from "../../utils/projetoLiveFundosTexto"
 
     const editandoId: string | null = get(editorFundo)?.id || null
     let cfg: CfgCriado = editandoId ? cfgDe(editandoId, get(media)) : { ...CFG_INICIO }
@@ -15,13 +16,8 @@
     let aba = 0
     let letra = true
 
-    const ABAS = ["Forma", "Acabamento", "Cor", "Movimento"]
-    const DICAS = [
-        "A forma da luz. Escolha uma e ajuste embaixo.",
-        "Como se a luz fosse vista através de um vidro ou de uma textura.",
-        "Uma paleta num toque, ou as cores na mão.",
-        "Quanto e como se mexe. Em qualquer velocidade o loop fecha sem emenda."
-    ]
+    const ABAS = ["Forma", "Acabamento", "Cor", "Movimento", "Texto"]
+    const DICAS = ["A forma da luz. Escolha uma e ajuste embaixo.", "Como se a luz fosse vista através de um vidro ou de uma textura.", "Uma paleta num toque, ou as cores na mão.", "Quanto e como se mexe. Em qualquer velocidade o loop fecha sem emenda.", "Palavras que se mexem junto com o fundo: várias enchendo a tela, ou um título grande. Ficam mesmo com letra por cima."]
     type Barra = { k: keyof CfgCriado; label: string }
     const BARRAS: Barra[][] = [
         [
@@ -36,9 +32,30 @@
             { k: "dir", label: "Direção" }
         ]
     ]
+    // a aba Texto muda as barras conforme o modo
+    function barrasDe(a: number, c: CfgCriado): Barra[] {
+        if (a < 4) return BARRAS[a]
+        if (!c.txModo) return []
+        const base: Barra[] = [
+            { k: "txVel", label: "Velocidade do texto" },
+            { k: "txTam", label: "Tamanho" }
+        ]
+        if (c.txModo === 1) base.push({ k: "txDens", label: "Densidade" })
+        return [...base, { k: "txBrilho", label: "Brilho" }, { k: "txOpac", label: "Opacidade" }]
+    }
+    // ao escolher o modo, a opacidade e a mistura começam no que fica bom para ele
+    function modoTexto(i: number) {
+        if (i === 2) cfg = { ...cfg, txModo: 2, txOpac: 90, txMist: 0 }
+        else if (i === 1) cfg = { ...cfg, txModo: 1, txOpac: 45, txMist: 1 }
+        else cfg = { ...cfg, txModo: 0 }
+    }
+    function textoCampo(k: "txPal" | "txTitulo" | "txCor" | "txDest", e: Event) {
+        cfg = { ...cfg, [k]: (e.currentTarget as HTMLInputElement | HTMLTextAreaElement).value }
+    }
     function textoDe(k: keyof CfgCriado, c: CfgCriado) {
         if (k === "vel") return "loop de " + Math.round(40 - (c.vel / 100) * 34) + " s"
         if (k === "dir") return Math.round(c.dir * 3.6) + "°"
+        if (k === "txVel") return 1 + Math.round((c.txVel / 100) * 3) + "x por loop"
         return c[k] + "%"
     }
     function mudar(k: keyof CfgCriado, v: any) {
@@ -158,7 +175,54 @@
                         </div>
                     {/if}
 
-                    {#each BARRAS[aba] as b (b.k)}
+                    {#if aba === 4}
+                        <div class="modos">
+                            {#each ["Sem texto", "Palavras", "Título"] as rotulo, i}
+                                <button class:ativo={cfg.txModo === i} aria-pressed={cfg.txModo === i} on:click={() => modoTexto(i)}>{rotulo}</button>
+                            {/each}
+                        </div>
+                        {#if cfg.txModo === 1}
+                            <label class="campo"
+                                >Palavras (uma por linha; elas se repetem enchendo a tela)
+                                <textarea rows="5" value={cfg.txPal} on:input={(e) => textoCampo("txPal", e)} />
+                            </label>
+                        {:else if cfg.txModo === 2}
+                            <label class="campo"
+                                >Título
+                                <input type="text" value={cfg.txTitulo} on:input={(e) => textoCampo("txTitulo", e)} />
+                            </label>
+                        {/if}
+                        {#if cfg.txModo}
+                            <div class="grade">
+                                {#each cfg.txModo === 1 ? PAREDES : TITULOS as item, i}
+                                    <button class="tile" class:ativo={(cfg.txModo === 1 ? cfg.txParede : cfg.txTit) === i} aria-pressed={(cfg.txModo === 1 ? cfg.txParede : cfg.txTit) === i} on:click={() => mudar(cfg.txModo === 1 ? "txParede" : "txTit", i)}>
+                                        <span class="mini" style="background: {item.thumb};" />
+                                        <span>{item.label}</span>
+                                    </button>
+                                {/each}
+                            </div>
+                            <div class="fontes">
+                                {#each FONTES_TEXTO as f, i}
+                                    <button class:ativo={cfg.txFonte === i} aria-pressed={cfg.txFonte === i} style="font-family: {f.css};" on:click={() => mudar("txFonte", i)}>{f.label}</button>
+                                {/each}
+                                <button class:ativo={cfg.txCaps} aria-pressed={cfg.txCaps} on:click={() => mudar("txCaps", !cfg.txCaps)}>AA maiúsculas</button>
+                            </div>
+                            <div class="campo">
+                                Como o texto se mistura com o fundo
+                                <div class="modos">
+                                    {#each MISTURAS_TEXTO as rotulo, i}
+                                        <button class:ativo={cfg.txMist === i} aria-pressed={cfg.txMist === i} on:click={() => mudar("txMist", i)}>{rotulo}</button>
+                                    {/each}
+                                </div>
+                            </div>
+                            <div class="cores">
+                                <label>Texto<input type="color" value={cfg.txCor} on:input={(e) => textoCampo("txCor", e)} /></label>
+                                <label>Destaque<input type="color" value={cfg.txDest} on:input={(e) => textoCampo("txDest", e)} /></label>
+                            </div>
+                        {/if}
+                    {/if}
+
+                    {#each barrasDe(aba, cfg) as b (b.k)}
                         <label class="barra">
                             <span class="rotulo"><span>{b.label}</span><span class="valor">{textoDe(b.k, cfg)}</span></span>
                             <input type="range" min="0" max="100" value={cfg[b.k]} on:input={(e) => mudar(b.k, numero(e))} />
@@ -167,7 +231,8 @@
                 </div>
 
                 <div class="rodape">
-                    <label class="nome">Nome do fundo
+                    <label class="nome"
+                        >Nome do fundo
                         <input type="text" bind:value={nome} placeholder={nomeAutomatico(cfg)} />
                     </label>
                     <div class="botoes">
@@ -360,7 +425,7 @@
         background: transparent;
         color: #8c8c8c;
         font-family: inherit;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 500;
         cursor: pointer;
     }
@@ -408,6 +473,57 @@
         display: block;
         height: 44px;
         border-radius: 6px;
+    }
+    .modos {
+        display: flex;
+        gap: 6px;
+    }
+    .modos button,
+    .fontes button {
+        flex: 1;
+        height: 34px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: #232323;
+        border: 1px solid #3a3a3a;
+        color: #f2f2f2;
+        font-family: inherit;
+        font-size: 12px;
+        cursor: pointer;
+    }
+    .modos button.ativo {
+        background: #f2f2f2;
+        color: #141414;
+    }
+    .fontes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .fontes button {
+        flex: 0 0 auto;
+        font-size: 15px;
+    }
+    .fontes button.ativo {
+        border-color: #f2f2f2;
+    }
+    .campo {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 12px;
+        color: #a8a8a8;
+    }
+    .campo textarea,
+    .campo input {
+        border-radius: 8px;
+        border: 1px solid #3a3a3a;
+        background: #141414;
+        color: #f2f2f2;
+        padding: 8px 10px;
+        font-family: inherit;
+        font-size: 13px;
+        resize: vertical;
     }
     .paletas {
         display: flex;

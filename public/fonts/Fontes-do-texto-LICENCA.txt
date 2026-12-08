@@ -1,0 +1,7 @@
+somun tela (08/12/2026): fontes da aba "Texto" do editor de fundos, baixadas do Google Fonts (só o
+conjunto latino, que tem os acentos do português). Todas com a licença SIL Open Font License 1.1
+(https://openfontlicense.org), que permite usar e distribuir junto com programas.
+
+- Bebas Neue — Copyright © 2010 by Dharma Type.
+- Cormorant Garamond (peso 600) — Copyright 2015 The Cormorant Project Authors (Christian Thalmann).
+- Great Vibes — Copyright © 2012 by TypeSETit, LLC (Robert Leuschke).
