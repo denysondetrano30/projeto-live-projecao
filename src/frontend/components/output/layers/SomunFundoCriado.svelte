@@ -25,7 +25,12 @@
         if (!quadro || !c) return
         const w = quadro.clientWidth || 1920
         const h = quadro.clientHeight || 1080
-        const k = 1280 / Math.max(w, h)
+        // 08/12: no máximo 1280px, mas nunca maior que o que aparece de verdade (as prévias pequenas, como a
+        // do TELÃO e os cartões da aba Fundos, desenhavam em 1280px à toa e deixavam o programa lento)
+        // (a prévia usa zoom/escala do CSS: o tamanho que aparece vem do getBoundingClientRect)
+        const r = quadro.getBoundingClientRect()
+        const visto = Math.min(Math.max(w, h), Math.max(r.width, r.height) || Math.max(w, h))
+        const k = Math.min(1280, visto * (window.devicePixelRatio || 1)) / Math.max(w, h)
         const nw = Math.max(16, Math.round(w * k))
         const nh = Math.max(16, Math.round(h * k))
         if (c.width !== nw || c.height !== nh) {

@@ -5,7 +5,8 @@
     // utils/projetoLiveFundosCriados.ts).
     import { onDestroy, onMount } from "svelte"
     import { get } from "svelte/store"
-    import { media, special } from "../../stores"
+    import { media, outputs, special, styles, templates } from "../../stores"
+    import { visualDaLetraNoTelao } from "../../utils/projetoLivePadroes"
     import { ACABAMENTOS, CFG_INICIO, FORMAS, PALETAS_EDITOR, cfgDe, criarDesenho, editorFundo, fundosCriados, nomeAutomatico, salvarCriado } from "../../utils/projetoLiveFundosCriados"
     import type { CfgCriado, Desenho } from "../../utils/projetoLiveFundosCriados"
     import { FONTES_TEXTO, MISTURAS_TEXTO, PAREDES, TITULOS } from "../../utils/projetoLiveFundosTexto"
@@ -80,6 +81,12 @@
         aba = 0
     }
 
+    // 08/12 (pedido dela): a letra de exemplo usa o visual das músicas no telão (fonte, tamanho, cor, lugar,
+    // caixa); a prévia é o telão 1920x1080 diminuído
+    $: visualLetra = visualDaLetraNoTelao([$templates, $styles, $outputs])
+    let larguraPrevia = 0
+    $: escalaLetra = larguraPrevia / 1920
+
     // a prévia ao vivo
     let canvas: HTMLCanvasElement
     let desenho: Desenho | null = null
@@ -92,6 +99,12 @@
         desenho?.quadro(cfg, dt, agora)
     }
     onMount(() => {
+        // 08/12: desenha no tamanho que aparece (até 1280px), não sempre em 1280px
+        const r = canvas.getBoundingClientRect()
+        if (r.width > 0) {
+            canvas.width = Math.max(320, Math.min(1280, Math.round(r.width * (window.devicePixelRatio || 1))))
+            canvas.height = Math.round((canvas.width * 9) / 16)
+        }
         desenho = criarDesenho(canvas)
         pedido = requestAnimationFrame(quadro)
     })
@@ -124,9 +137,21 @@
 
         <div class="corpo">
             <div class="esquerda">
-                <div class="previa">
+                <div class="previa" bind:clientWidth={larguraPrevia}>
                     <canvas bind:this={canvas} width="1280" height="720" />
-                    {#if letra}
+                    {#if letra && visualLetra}
+                        <div class="telao" style="transform: scale({escalaLetra});">
+                            <div class="caixa-letra" style={visualLetra.caixa}>
+                                <div class="alinha" style={visualLetra.alinha}>
+                                    <div class="linhas">
+                                        {#each ["Grande é o Senhor", "e mui digno de louvor"] as l}
+                                            <div class="quebra" style={visualLetra.linha}><span style="font-size: 100px;{visualLetra.letra}">{l}</span></div>
+                                        {/each}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {:else if letra}
                         <div class="letra">Grande é o Senhor<br />e mui digno de louvor</div>
                     {/if}
                     <div class="resumo">{nomeAutomatico(cfg)}</div>
@@ -346,6 +371,38 @@
         display: block;
         width: 100%;
         height: 100%;
+    }
+    .telao {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 0 0;
+        pointer-events: none;
+    }
+    .caixa-letra {
+        position: absolute;
+        overflow: hidden;
+    }
+    .alinha {
+        height: 100%;
+        display: flex;
+        text-align: center;
+        align-items: center;
+        justify-content: center;
+    }
+    .linhas {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        text-align: center;
+        justify-content: center;
+    }
+    .quebra {
+        width: 100%;
+        font-size: 0;
+        overflow-wrap: break-word;
     }
     .letra {
         position: absolute;

@@ -417,3 +417,16 @@ export function atualizarModelosAntigosDaBiblia() {
     templates.update((a) => ({ ...a, ...trocar }))
     console.info("[somun] modelos antigos da Bíblia trocados pelos do somun:", Object.keys(trocar).join(", "))
 }
+
+// 08/12 (pedido dela): a letra da prévia do editor "Criar fundo" segue o visual que as músicas usam no telão:
+// o modelo do estilo do telão (o de "Usar este padrão em todas as músicas") ou, sem ele, "Músicas no telão".
+// Devolve a caixa (lugar e fundo), o alinhamento e o estilo da letra; null se não achar.
+export function visualDaLetraNoTelao(_atualizar: any = null): { caixa: string; alinha: string; linha: string; letra: string } | null {
+    const st = get(outputs)[idDoTelao()]?.style || ""
+    const id = (get(styles)[st] as any)?.template || MODELO_MUSICA_TELAO
+    const t: any = get(templates)[id]
+    if (!t) return null
+    const p = partes(t, "musica")
+    if (!p.texto) return null
+    return { caixa: p.texto.style || "", alinha: p.texto.align || "", linha: p.texto.lines?.[0]?.align || "", letra: principal(p)?.style || "" }
+}

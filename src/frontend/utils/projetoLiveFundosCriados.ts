@@ -230,8 +230,8 @@ const FS = [
     " vec2 fc=gl_FragCoord.xy;vec2 uv=fc/R;vec3 col;",
     " if(A==1){float fx=fract(uv.x*36.);uv.x+=(fx-.5)*.045;col=comp(uv)*(.82+.3*sin(fx*3.1416));}",
     " else if(A==2){col=vec3(0.);for(int i=0;i<4;i++){vec2 j=(vec2(h(fc+float(i)*7.1),h(fc+float(i)*3.3+9.))-.5)*.035;col+=comp(uv+j);}col/=4.;}",
-    " else if(A==3){float cs=9.;vec2 cc=(floor(fc/cs)+.5)*cs;vec3 sc=comp(cc/R);float lu=dot(sc-BG,vec3(.3,.59,.11));float rad=clamp(sqrt(max(lu,0.))*.75,0.,.72);float d=length(fc-cc)/cs;col=BG+(sc-BG)*1.6*smoothstep(rad,rad-.12,d);}",
-    " else if(A==4){col=comp(uv)*mix(.45,1.1,step(.5,fract(fc.y/4.)));}",
+    " else if(A==3){float cs=9.*max(R.x,R.y)/1280.;vec2 cc=(floor(fc/cs)+.5)*cs;vec3 sc=comp(cc/R);float lu=dot(sc-BG,vec3(.3,.59,.11));float rad=clamp(sqrt(max(lu,0.))*.75,0.,.72);float d=length(fc-cc)/cs;col=BG+(sc-BG)*1.6*smoothstep(rad,rad-.12,d);}",
+    " else if(A==4){col=comp(uv)*mix(.45,1.1,step(.5,fract(fc.y/(4.*max(R.x,R.y)/1280.))));}",
     " else if(A==5){float bs=R.y/54.;col=comp((floor(fc/bs)+.5)*bs/R);}",
     " else {col=comp(uv);}",
     " vec2 v=uv-.5;col*=1.-dot(v,v)*.5;",
@@ -303,6 +303,9 @@ export function criarDesenho(cv: HTMLCanvasElement, opcoes: WebGLContextAttribut
 
     let fase = Math.random() * Math.PI * 2
     let tt = Math.random() * 50
+    let ultimoTexto = -1e9
+    let cfgTexto: CfgCriado | null = null
+    let textoVisivel = false
     return {
         quadro(c, dt, agora, aj = {}) {
             const ritmo = (aj.velocidade ?? 100) / 100
@@ -325,14 +328,23 @@ export function criarDesenho(cv: HTMLCanvasElement, opcoes: WebGLContextAttribut
             gl.uniform3fv(U.C1, hexRgb(aj.cor1 || c.c1))
             gl.uniform3fv(U.C2, hexRgb(aj.cor2 || c.c2))
             gl.uniform3fv(U.BG, hexRgb(c.bg))
+            // 08/12: o texto é a parte cara (canvas 2D); nas telas pequenas (prévias) ele é redesenhado
+            // no máximo 30 vezes por segundo, e a textura só sobe quando o texto foi redesenhado
             let temTexto = false
             if (txg && c.txModo) {
                 if (txc.width !== cv.width || txc.height !== cv.height) {
                     txc.width = cv.width
                     txc.height = cv.height
+                    ultimoTexto = -1e9
                 }
-                temTexto = desenharTexto(txg, txc.width, txc.height, c, fase)
-                if (temTexto) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, txc)
+                const intervalo = cv.width < 800 ? 33 : 0
+                if (agora - ultimoTexto >= intervalo || c !== cfgTexto) {
+                    ultimoTexto = agora
+                    cfgTexto = c
+                    textoVisivel = desenharTexto(txg, txc.width, txc.height, c, fase)
+                    if (textoVisivel) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, txc)
+                }
+                temTexto = textoVisivel
             }
             gl.uniform1i(U.TX, 0)
             gl.uniform1f(U.TXON, temTexto ? 1 : 0)
