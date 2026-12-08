@@ -117,21 +117,14 @@ export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
     interactions: {},
     audioStreams: {},
     audioPlaylists: {},
+    // somun (08/12): sem as inglesas de fábrica; a Bíblia Livre (português, dentro do app) entra ao abrir
+    // (frontend/utils/projetoLiveBiblia.ts) e a Nova Bíblia Viva aberta fica de segunda opção
     scriptures: {
-        kjv: {
-            name: "King James (Authorised) Version",
+        pl_nova_biblia_viva: {
+            name: "Nova Bíblia Viva (aberta)",
             api: true,
-            id: "de4e12af7f28f599-02",
-            copyright: "PUBLIC DOMAIN except in the United Kingdom, where a Crown Copyright applies to printing the KJV. See http://www.cambridge.org/about-us/who-we-are/queens-printers-patent"
-        },
-        asv: { name: "The Holy Bible, American Standard Version", api: true, id: "06125adad2d5898a-01", copyright: "PUBLIC DOMAIN" },
-        web: { name: "World English Bible", api: true, id: "9879dbb7cfe39e4d-04", copyright: "PUBLIC DOMAIN" },
-        wmb: { name: "World Messianic Bible", api: true, id: "f72b840c855f362c-04", copyright: "PUBLIC DOMAIN" },
-        bsb: {
-            name: "Berean Study Bible",
-            api: true,
-            id: "bba9f40183526463-01",
-            copyright: "The Holy Bible, Berean Standard Bible, BSB is produced in cooperation with Bible Hub, Discovery Bible, OpenBible.com, and the Berean Bible Translation Committee. This text of God's Word has been dedicated to the public domain"
+            id: "941380703fcb500c-01",
+            copyright: "Biblica® Open Nova Bíblia Viva™ Copyright © 2007, 2010 by Biblica, Inc. Licença Creative Commons Atribuição-CompartilhaIgual 4.0."
         }
     },
     scriptureSettings: {

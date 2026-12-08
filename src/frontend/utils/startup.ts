@@ -21,6 +21,7 @@ import { receiveOUTPUTasOUTPUT, remoteListen, setupMainReceivers } from "./recei
 import { destroy, receive, send, setBeforeOutputSend } from "./request"
 import { save, unsavedUpdater } from "./save"
 import { atualizarModelosAntigosDaBiblia } from "./projetoLivePadroes"
+import { garantirBibliaEmPortugues } from "./projetoLiveBiblia"
 
 let initialized = false
 let startupProfile = ""
@@ -82,6 +83,8 @@ async function startupMain() {
     startProjetoLiveCaption()
     // somun (07/12): Bíblia com o modelo antigo de fábrica do FreeShow vira a do somun
     atualizarModelosAntigosDaBiblia()
+    // somun (08/12): Bíblia Livre (português) de padrão
+    garantirBibliaEmPortugues()
 
     const hasProfiles = Object.keys(get(profiles)).filter((a) => a !== "admin").length > 0
     if (!hasProfiles || get(activeProfile) !== null) checkStartupActions()

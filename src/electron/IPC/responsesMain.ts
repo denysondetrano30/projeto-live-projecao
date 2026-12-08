@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/electron/main"
 import type { BrowserWindow, DesktopCapturerSource } from "electron"
 import { app, desktopCapturer, screen, shell, systemPreferences } from "electron"
 import os from "os"
+import fs from "fs"
 import path from "path"
 import { getMainWindow, isProd, mainWindow, maximizeMain, setGlobalMenu } from ".."
 import type { MainResponses } from "../../types/IPC/Main"
@@ -343,6 +344,18 @@ export function loadScripture(msg: { id: string; name: string }) {
     let filePath: string = path.join(bibleFolder, msg.name + ".fsb")
 
     let bible = loadFile(filePath, msg.id)
+
+    // somun (08/12): a Bíblia Livre vem dentro do app; na primeira vez é copiada para a pasta de Bíblias
+    if (bible.error && msg.id === "pl_biblia_livre") {
+        try {
+            const dentroDoApp = path.join(app.getAppPath(), "public", "somun", "biblia-livre.fsb")
+            fs.mkdirSync(bibleFolder, { recursive: true })
+            fs.writeFileSync(filePath, fs.readFileSync(dentroDoApp))
+            bible = loadFile(filePath, msg.id)
+        } catch (err) {
+            console.error("[somun] não deu para copiar a Bíblia Livre:", err)
+        }
+    }
 
     // pre v0.5.6
     if (bible.error) filePath = path.join(app.getPath("documents"), "Bibles", msg.name + ".fsb")
