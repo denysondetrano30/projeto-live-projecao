@@ -369,12 +369,12 @@ export const dataFolderNames = {
     cloud: "Cloud"
 }
 
-// Documents/FreeShow
+// Documents/somun tela
 export function getDefaultDataFolderRoot() {
     const documentsPath = getMediaFolderPath("documents")
     if (!documentsPath) return appDataPath
 
-    const appFolderName = "FreeShow"
+    const appFolderName = "somun tela" // somun (08/12): era "FreeShow" (data/somunPasta.ts muda a antiga)
     const fullPath = path.join(documentsPath, appFolderName)
 
     try {

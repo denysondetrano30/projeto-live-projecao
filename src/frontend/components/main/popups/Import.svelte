@@ -1,4 +1,5 @@
 <script lang="ts">
+    import SomunLogo from "../SomunLogo.svelte"
     import { Main } from "../../../../types/IPC/Main"
     import { importFromClipboard } from "../../../converters/importHelpers"
     import { sendMain } from "../../../IPC/main"
@@ -15,13 +16,13 @@
     popupData.set({})
 
     const freeshow_formats = [
-        { name: "formats.show", title: "FreeShow Song/Presentation File", icon: "slide", extensions: ["show", "json"], id: "freeshow" },
+        { name: "formats.show", title: "Arquivo de música/apresentação do tela", icon: "slide", extensions: ["show", "json"], id: "freeshow" },
         { name: "formats.project", title: "FreeShow Project File", icon: "project", extensions: ["project", "shows", "json", "zip"], id: "freeshow_project" }, // , "fsproject", "fsp"
-        { name: "formats.template", title: "FreeShow Template File", icon: "templates", extensions: ["fstemplate", "fst", "template", "json", "zip"], id: "freeshow_template" },
-        { name: "formats.overlay", title: "FreeShow Overlay File", icon: "overlays", extensions: ["fsoverlay", "fso", "overlay", "json", "zip"], id: "freeshow_overlay" },
-        { name: "formats.action", title: "FreeShow Action File", icon: "actions", extensions: ["fsaction", "action", "json"], id: "freeshow_action" },
-        { name: "stage.stage_layout", title: "FreeShow Stage Layout File", icon: "stage", extensions: ["fsstage", "stage", "json"], id: "freeshow_stage" },
-        { name: "formats.theme", title: "FreeShow Theme File", icon: "theme", extensions: ["fstheme", "theme", "json"], id: "freeshow_theme" }
+        { name: "formats.template", title: "Arquivo de modelo do tela", icon: "templates", extensions: ["fstemplate", "fst", "template", "json", "zip"], id: "freeshow_template" },
+        { name: "formats.overlay", title: "Arquivo de sobreposição do tela", icon: "overlays", extensions: ["fsoverlay", "fso", "overlay", "json", "zip"], id: "freeshow_overlay" },
+        { name: "formats.action", title: "Arquivo de ação do tela", icon: "actions", extensions: ["fsaction", "action", "json"], id: "freeshow_action" },
+        { name: "stage.stage_layout", title: "Arquivo de palco do tela", icon: "stage", extensions: ["fsstage", "stage", "json"], id: "freeshow_stage" },
+        { name: "formats.theme", title: "Arquivo de tema do tela", icon: "theme", extensions: ["fstheme", "theme", "json"], id: "freeshow_theme" }
     ]
 
     const freeshow_primary_formats = freeshow_formats.filter((format) => ["freeshow", "freeshow_project"].includes(format.id))
@@ -147,7 +148,7 @@
                 <p>{translateText(format.name)}</p>
 
                 <div class="freeshow">
-                    <img style="height: 18px;padding: 0;" src="./import-logos/freeshow.webp" alt="FreeShow-logo" draggable={false} />
+                    <SomunLogo tamanho={1.1} />
                 </div>
             </MaterialButton>
         {/each}
@@ -235,7 +236,7 @@
                 <p>{translateText(format.name)}</p>
 
                 <div class="freeshow">
-                    <img style="height: 18px;padding: 0;" src="./import-logos/freeshow.webp" alt="FreeShow-logo" draggable={false} />
+                    <SomunLogo tamanho={1.1} />
                 </div>
             </MaterialButton>
         {/each}

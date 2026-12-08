@@ -5,7 +5,7 @@
     // ligado/desligado (o mesmo ligar/desligar saída de antes) e o "⋯" (Desenhar,
     // Projetores, Configurações). O layout clássico usa a barra antiga (Top.svelte).
     import { fade } from "svelte/transition"
-    import { activePage, activePopup, activeProject, dictionary, drawSettings, drawTool, outputDisplay, outputs, paintCache, projects, projectView } from "../../stores"
+    import { activePage, activePopup, activeProject, dictionary, os, windowState, drawSettings, drawTool, outputDisplay, outputs, paintCache, projects, projectView } from "../../stores"
     import { translateText } from "../../utils/language"
     import { abrirGaveta } from "../../utils/projetoLiveLayout"
     import { plCultos, plCultosLoad, plShowProject } from "../../utils/projetoLiveCultos"
@@ -16,8 +16,8 @@
     import { onDestroy, onMount } from "svelte"
     import { Main } from "../../../types/IPC/Main"
     import { requestMain, sendMain } from "../../IPC/main"
-    import { popupData } from "../../stores"
-    import { plRelatarInstall } from "../../utils/projetoLiveRelatar"
+    import { abrirRelatar, plRelatarInstall } from "../../utils/projetoLiveRelatar"
+    import { initializeClosing } from "../../utils/save"
     import { renomearSemObs } from "../../utils/projetoLiveNomes"
     import { configCancelar, configPendente, configSalvar } from "../../utils/somunConfig"
     // 30/11: nomes antigos com "OBS" viram os nossos assim que as saídas carregam
@@ -144,11 +144,12 @@
 
     // --- Relatar problema (25/11): tira o print antes de abrir a janela ---
     function relatar() {
-        requestMain(Main.PROJETO_LIVE_RELATAR_PRINT, undefined, (print) => {
-            popupData.set({ relatarPrint: print || "" })
-            activePopup.set("projeto_live_relatar")
-        })
+        abrirRelatar()
     }
+
+    // 08/12: sem o menu do FreeShow, os botões da janela (Windows) ficam aqui no fim da barra
+    $: botoesJanela = $os.platform === "win32"
+    $: maximizada = !!$windowState.maximized
 
     function fecharAoClicarFora(e: MouseEvent) {
         const alvo = e.target as HTMLElement
@@ -267,10 +268,32 @@
                 {#if !settingsDisabled}
                     <button class="item" on:click={() => abrirMais(() => activePage.set("settings"))}><Icon id="settings" size={1} white /> <span>Configurações</span></button>
                 {/if}
+                <button class="item" on:click={() => abrirMais(() => activePopup.set("import"))}><Icon id="import" size={1} white /> <span>Importar</span></button>
+                <button class="item" on:click={() => abrirMais(() => activePopup.set("export"))}><Icon id="export" size={1} white /> <span>Exportar</span></button>
+                <button class="item" on:click={() => abrirMais(() => activePopup.set("shortcuts"))}><Icon id="shortcut" size={1} white /> <span>Atalhos do teclado</span></button>
                 <button class="item" on:click={() => abrirMais(relatar)}><Icon id="help" size={1} white /> <span>Relatar problema</span></button>
+                <button class="item" on:click={() => abrirMais(() => activePopup.set("about"))}><Icon id="info" size={1} white /> <span>Sobre o tela</span></button>
             </div>
         {/if}
     </div>
+
+    {#if botoesJanela}
+        <div class="janela">
+            <button aria-label="Minimizar" on:click={() => sendMain(Main.MINIMIZE)}>
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8" stroke="currentColor" stroke-width="1" /></svg>
+            </button>
+            <button aria-label={maximizada ? "Restaurar" : "Maximizar"} on:click={() => sendMain(Main.MAXIMIZE)}>
+                {#if maximizada}
+                    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 2.5V1h6.5v6.5H7.5M1 2.5h6.5V9H1z" fill="none" stroke="currentColor" stroke-width="1" /></svg>
+                {:else}
+                    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1" /></svg>
+                {/if}
+            </button>
+            <button class="fecharJanela" aria-label="Fechar" on:click={() => initializeClosing()}>
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1" /></svg>
+            </button>
+        </div>
+    {/if}
 </span>
 
 <style>
@@ -336,6 +359,31 @@
 
     .seletor {
         position: relative;
+    }
+
+    .janela {
+        display: flex;
+        align-self: stretch;
+        margin-inline-start: 6px;
+        margin-inline-end: -8px;
+    }
+    .janela button {
+        width: 46px;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 0;
+        color: #a8a8a8;
+    }
+    .janela button:hover {
+        background-color: #2a2a2a;
+        color: #ffffff;
+    }
+    .janela .fecharJanela:hover {
+        background-color: #e5483b;
+        color: #ffffff;
     }
     .botaoSeletor {
         display: flex;

@@ -1,7 +1,16 @@
 <script lang="ts">
-    import { version } from "../../../stores"
-    import T from "../../helpers/T.svelte"
+    import { onMount } from "svelte"
+    import { activePopup, version } from "../../../stores"
     import Link from "../../inputs/Link.svelte"
+    import { abrirRelatar } from "../../../utils/projetoLiveRelatar"
+    import { carregarVersaoSomun, versaoSomun } from "../../../utils/somunVersao"
+    import SomunLogo from "../SomunLogo.svelte"
+
+    onMount(() => carregarVersaoSomun())
+    function relatar() {
+        activePopup.set(null)
+        setTimeout(abrirRelatar, 50)
+    }
 
     const assets: { name: string; url: string; title?: string }[] = [
         { name: "CMG Sans (Custom font)", url: "https://www.churchmotiongraphics.com/cmg-sans/" },
@@ -21,20 +30,13 @@
     ]
 </script>
 
+<!-- somun (08/12, decisão dela): "tela." + versão do somun + Relatar problema; os créditos do FreeShow ficam
+     discretos embaixo (a licença GPL do FreeShow pede que o aviso continue no programa) -->
 <div style="text-align: center;">
     <div class="logo">
-        <img style="height: 35px;" src="./import-logos/freeshow.webp" alt="FreeShow-logo" draggable={false} />
-        <h1 style="color: var(--text);font-size: 1.7em;">FreeShow</h1>
+        <SomunLogo tamanho={2.6} />
     </div>
-
-    <p style="font-size: 0.8em;margin-top: 2px;">
-        <span style="opacity: 0.8;">v{$version}</span>
-        <!-- Projeto Live: atualizações vêm pelo instalador do Projeto Live, não pelo FreeShow. -->
-    </p>
-
-    <!-- <p>
-        <Link url="https://churchapps.org/">ChurchApps</Link>
-    </p> -->
+    <p style="font-size: 0.85em;margin-top: 8px;opacity: 0.6;">{$versaoSomun} · somun. | somos um.</p>
 </div>
 
 <hr />
@@ -42,40 +44,24 @@
 <div class="main">
     <div class="text">
         <div>
-            • <T id="about.more" />
-            <Link url="https://churchapps.org/">ChurchApps</Link>
-        </div>
-        <div>
-            • <T id="about.report" />
-            <Link url="https://github.com/ChurchApps/FreeShow/issues">GitHub Issues</Link>
-        </div>
-        <div>
-            • <T id="about.translate" />
-            <Link url="https://app.transifex.com/nettbiter/freeshow/">Transifex</Link>
-        </div>
-        <!-- <div>
-            • <T id="about.mail" />
-            <Link url="mailto:dev@freeshow.app">dev@freeshow.app</Link>
-        </div> -->
-        <div>
-            • <T id="about.support" />!
-            <Link url="https://churchapps.org/partner#give">churchapps.org/partner</Link>
+            • Encontrou um problema? <button class="relatar" on:click={relatar}>Relatar problema</button>
         </div>
     </div>
 
     <hr />
 
     <div>
-        <h5><T id="about.assets" /></h5>
+        <h5>Feito com</h5>
 
         <div class="links">
+            <span>• <Link url="https://github.com/ChurchApps/FreeShow">FreeShow</Link> (ChurchApps, Kristoffer Vassbø) — o somun tela é feito a partir dele, licença GPL-3.0</span>
             {#each assets as asset}
                 <span data-title={asset.title}>• <Link url={asset.url}>{asset.name}</Link></span>
             {/each}
         </div>
     </div>
 
-    <div style="text-align: center;font-size: 0.7em;opacity: 0.5;margin-top: 12px;"><T id="about.made" /> Kristoffer Vassbø (2021)</div>
+    <div style="text-align: center;font-size: 0.7em;opacity: 0.5;margin-top: 12px;">FreeShow v{$version} por baixo</div>
 </div>
 
 <style>
@@ -114,6 +100,17 @@
         gap: 3px;
 
         font-size: 0.9em;
+    }
+
+    .relatar {
+        font-family: inherit;
+        font-size: inherit;
+        color: var(--secondary);
+        background: transparent;
+        border: none;
+        padding: 0;
+        text-decoration: underline;
+        cursor: pointer;
     }
 
     .links :global(a) {

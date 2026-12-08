@@ -58,7 +58,10 @@
 
     $: contrastColor = getContrast($themes[$theme]?.colors?.secondary || "")
     $: secondaryContrast = `--secondary-text: ${contrastColor === "#000000" ? "#131313" : "#f0f0ff"};`
-    $: globalStyle = `${isWindows ? "height: calc(100% - 25px);" : ""}${secondaryContrast}${blending}`
+    // somun (08/12, decisão dela): sem o menu Arquivo/Editar/Visualizar/Ajuda; minimizar/maximizar/fechar
+    // ficam na barra de cima (SomunTop). O menu só volta no layout clássico.
+    $: comMenu = isWindows && $layoutClassico
+    $: globalStyle = `${comMenu ? "height: calc(100% - 25px);" : ""}${secondaryContrast}${blending}`
 
     let ready = false
     $: if ($loaded) hasLoaded()
@@ -76,7 +79,7 @@
     <Pdf />
 {:else}
     <!-- "isWindows" is only set in main window -->
-    {#if isWindows}
+    {#if comMenu}
         <MenuBar />
     {/if}
 

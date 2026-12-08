@@ -118,7 +118,8 @@ function launch(command: string) {
 }
 
 export function plUpdaterState() {
-    return { pronta: !!readyFile, versao: readyNumber ? String(readyNumber) : "" }
+    // instalada (08/12): o número do instalador que está no PC (0 = modo de desenvolvimento)
+    return { pronta: !!readyFile, versao: readyNumber ? String(readyNumber) : "", instalada: localNumber() }
 }
 
 export function plUpdaterNow() {

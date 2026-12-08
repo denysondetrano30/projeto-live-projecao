@@ -1,13 +1,15 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { activePopup, activeProject, projects, projectView, quickSearchActive, showRecentlyUsedProjects, shows, special, version } from "../../stores"
+    import { activePopup, activeProject, projects, projectView, quickSearchActive, showRecentlyUsedProjects, special } from "../../stores"
     import { history } from "../helpers/history"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import Link from "../inputs/Link.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Center from "../system/Center.svelte"
-    import { getVOTD } from "./votd"
+    import { abrirRelatar } from "../../utils/projetoLiveRelatar"
+    import { carregarVersaoSomun, versaoSomun } from "../../utils/somunVersao"
+    import SomunLogo from "./SomunLogo.svelte"
 
     function createProject() {
         // if opened project is empty go to project list (to reduce confusion)
@@ -39,16 +41,14 @@
         return finalText.replaceAll("\n", "<br>").replace(/\s+/g, " ").trim()
     }
 
-    let votd: string = ""
-    onMount(async () => {
-        if ($special.splashText) return
-        votd = await getVOTD()
-    })
+    // somun (08/12): sem o versículo do dia em inglês (votd.org) do FreeShow
+    onMount(() => carregarVersaoSomun())
 </script>
 
 <Center class="context #splash">
-    <h1>FreeShow</h1>
-    <p style="opacity: 0.7;">v{$version}</p>
+    <!-- somun (08/12, decisão dela): logo "tela." e a versão do somun; "Documentação" virou "Relatar problema" -->
+    <SomunLogo tamanho={5} />
+    <p style="opacity: 0.5;margin-top: 10px;">{$versaoSomun}</p>
     {#if $special.splashText}
         <p style="padding-top: 30px">
             {@html extractLinksAndCleanText($special.splashText)}
@@ -61,19 +61,9 @@
                 {/each}
             </span>
         </p>
-    {:else if Object.keys($shows).length < 20}
-        <!-- shows up for new users (can be found in "About" menu) -->
+    {:else}
         <p style="padding-top: 30px">
-            <Link url="https://freeshow.app/docs">
-                <T id="main.docs" />
-                <Icon id="launch" white />
-            </Link>
-        </p>
-    {:else if votd}
-        <p class="votd" style="padding-top: 30px" data-title="Verse of the Day [votd.org]">
-            <Link url="https://votd.org/">
-                {votd}
-            </Link>
+            <button class="relatar" on:click={abrirRelatar}>Relatar problema</button>
         </p>
     {/if}
 
@@ -117,6 +107,21 @@
     .buttons :global(button) {
         justify-content: start;
         padding: 8px 12px;
+    }
+
+    .relatar {
+        font-family: inherit;
+        font-size: 0.95em;
+        color: var(--text);
+        opacity: 0.7;
+        background: transparent;
+        border: none;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+    }
+    .relatar:hover {
+        opacity: 1;
     }
 
     .votd {

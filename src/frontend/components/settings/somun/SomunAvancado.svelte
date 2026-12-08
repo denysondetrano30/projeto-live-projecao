@@ -86,7 +86,7 @@
     <MaterialDropdown label="Placa de vídeo" value={graphicsDevice} defaultValue="" options={graphicsDeviceOptions} on:change={changeGraphicsDevice} />
 {/if}
 
-<Title label="Sincronizar pelo Google Drive" icon="cloud" />
+<Title label="Sincronizar (conta ChurchApps, por enquanto)" icon="cloud" />
 <p class="dica">Deixa as músicas e os cultos iguais em mais de um computador.</p>
 <Files parte="nuvem" />
 
@@ -94,7 +94,7 @@
 <MaterialButton variant="outlined" icon="profiles" style="width: 100%;" on:click={() => settingsTab.set("profiles")}>Abrir os perfis de acesso (senha para o voluntário só operar)</MaterialButton>
 
 <Title label="Layout clássico" icon="info" />
-<MaterialToggleSwitch label="Layout clássico do FreeShow" title="Volta as cores e a tela antigas (temporário)" checked={$layoutClassico} defaultValue={false} on:change={(e) => definirLayoutClassico(e.detail)} />
+<MaterialToggleSwitch label="Layout clássico (temporário)" title="Volta as cores e a tela antigas (temporário)" checked={$layoutClassico} defaultValue={false} on:change={(e) => definirLayoutClassico(e.detail)} />
 
 <Title label="Apagar tudo" icon="reset" />
 <MaterialButton icon="reset" style="width: 100%;padding: 12px;" on:click={() => activePopup.set("reset_all")} white red>Apagar tudo e voltar o tela ao zero</MaterialButton>

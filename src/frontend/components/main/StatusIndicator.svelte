@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { layoutClassico } from "../../utils/projetoLiveLayout"
     import { slide } from "svelte/transition"
     import { activePage, os, settingsTab, statusIndicator } from "../../stores"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
 
-    $: isWindows = $os.platform === "win32"
+    // somun (08/12): o menu de cima (25px) só existe no layout clássico
+    $: isWindows = $os.platform === "win32" && $layoutClassico
 
     const titles = {
         saving: "toast.saving",

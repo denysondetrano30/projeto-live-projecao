@@ -479,7 +479,7 @@ export interface MainReturnPayloads {
     [Main.PROJETO_LIVE_MUSICAS_LOCAL]: any
     [Main.PROJETO_LIVE_MUSICAS_UPLOAD]: Promise<any>
     [Main.PROJETO_LIVE_MUSICAS_PENDING]: Promise<any>
-    [Main.PROJETO_LIVE_UPDATE_STATE]: { pronta: boolean; versao: string }
+    [Main.PROJETO_LIVE_UPDATE_STATE]: { pronta: boolean; versao: string; instalada?: number }
     [Main.PROJETO_LIVE_NDI_STATE]: { ndi: boolean; mirror: { host: string; port: number } | null }
     [Main.PROJETO_LIVE_RELATAR_PRINT]: Promise<string>
     [Main.PROJETO_LIVE_RELATAR_ENVIAR]: Promise<{ ok: boolean; detail?: string }>

@@ -79,7 +79,7 @@
 </script>
 
 {#if users.length}
-    <div class="users" style="{isWindows ? 'top: 25px;' : ''}width: calc(17px + ((22px - 5px) * {users.length}));" data-title={translateText("settings.connections")}>
+    <div class="users" style="{isWindows && $layoutClassico ? 'top: 25px;' : ''}width: calc(17px + ((22px - 5px) * {users.length}));" data-title={translateText("settings.connections")}>
         {#each users as user, i}
             {@const isSameArea = $activeShow && user.activeShow?.id === $activeShow?.id}
             {@const name = user.displayName || DEFAULT_DISPLAY_NAME}
@@ -95,7 +95,7 @@
     </div>
 {/if}
 
-<div class="top" class:drag={!isWindows} class:somun={!$layoutClassico}>
+<div class="top" class:drag={!isWindows || !$layoutClassico} class:somun={!$layoutClassico}>
     {#if !$layoutClassico}
         <!-- Projeto Live: barra do layout somun Telão -->
         <SomunTop {editDisabled} {settingsDisabled} {noPhysicalOutputWindows} {openOutputSettings} />
@@ -203,7 +203,9 @@
         -webkit-app-region: drag;
     }
 
-    .top.drag :global(button) {
+    .top.drag :global(button),
+    .top.drag :global(input),
+    .top.drag :global(.lista) {
         -webkit-app-region: no-drag;
     }
 

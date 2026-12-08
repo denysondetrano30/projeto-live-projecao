@@ -43,3 +43,17 @@ export function plRelatarInstall() {
 export function plRelatarRegistro() {
     return lines.join("\n")
 }
+
+// abre a janela "Relatar problema" (tira o print antes); usado no ⋯ e na tela inicial (08/12)
+export function abrirRelatar() {
+    import("../IPC/main").then(({ requestMain }) =>
+        import("../stores").then(({ popupData, activePopup }) =>
+            import("../../types/IPC/Main").then(({ Main }) => {
+                requestMain(Main.PROJETO_LIVE_RELATAR_PRINT, undefined, (print: any) => {
+                    popupData.set({ relatarPrint: print || "" })
+                    activePopup.set("projeto_live_relatar")
+                })
+            })
+        )
+    )
+}

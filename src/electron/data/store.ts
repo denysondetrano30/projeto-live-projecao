@@ -17,6 +17,7 @@ import type { ContentProviderId } from "../contentProviders/base/types"
 import { sendMain, sendToMain } from "../IPC/main"
 import { dataFolderNames, deleteFile, doesPathExist, getDataFolderPath, getDataFolderRoot, getDefaultDataFolderRoot, getMediaFolderPath, isWritable, moveFileAsync, readFile, readFolder, specialCaseFixer } from "../utils/files"
 import { clone, wait } from "../utils/helpers"
+import { moverPastaParaSomunTela } from "./somunPasta"
 import "./contentProviders"
 import { defaultConfig, defaultSettings, defaultSyncedSettings } from "./defaults"
 
@@ -56,6 +57,8 @@ export const appDataPath = path.dirname(config.path)
 checkStores(appDataPath)
 
 export async function setupStores() {
+    // somun (08/12): Documentos\FreeShow -> Documentos\somun tela, antes de ler qualquer dado
+    if (!mockStorePath) moverPastaParaSomunTela(config, getMediaFolderPath("documents"), appDataPath)
     const oldLocation = await migrateConfig()
     createStores(oldLocation, true)
 
@@ -146,7 +149,7 @@ function getWritableConfigPath(previousLocation?: string | null, setup = false):
     if (setup && previousLocation) return previousLocation
 
     const downloadsPath = getMediaFolderPath("downloads")
-    const downloadsDataPath = downloadsPath ? path.join(downloadsPath, "FreeShow") : ""
+    const downloadsDataPath = downloadsPath ? path.join(downloadsPath, "somun tela") : ""
 
     const candidates = [getDataFolderRoot(), previousLocation || getDefaultDataFolderRoot(), downloadsDataPath, appDataPath].filter((p): p is string => !!p)
     const uniqueCandidates = [...new Set(candidates)]

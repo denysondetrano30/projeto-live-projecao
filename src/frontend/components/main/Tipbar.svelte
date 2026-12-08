@@ -25,7 +25,8 @@
     // don't show again until after 7 days if closed, or 14 days if interacted
     let recentlyInteracted = lastInteracted ? now - lastInteracted < ONE_DAY * 14 : now - lastClosed < ONE_DAY * 7
     // show if: not recently interacted & 30% chance & month is december & year is 2026 (for now)
-    let isClosed = recentlyInteracted || Math.random() > 0.3 || new Date().getMonth() !== 11 || new Date().getFullYear() !== 2026
+    // somun (08/12, pedido dela): sem a faixa de doação do FreeShow
+    let isClosed = true || recentlyInteracted || Math.random() > 0.3 || new Date().getMonth() !== 11 || new Date().getFullYear() !== 2026
 
     function close() {
         isClosed = true

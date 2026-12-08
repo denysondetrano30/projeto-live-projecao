@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { layoutClassico } from "../../utils/projetoLiveLayout"
     import { activeProfile, os, profiles, special } from "../../stores"
     import { newToast, wait } from "../../utils/common"
     import { translateText } from "../../utils/language"
@@ -7,10 +8,12 @@
     import { checkStartupActions, runActionId } from "../actions/actions"
     import { keysToID, sortByName } from "../helpers/array"
     import Icon from "../helpers/Icon.svelte"
+    import SomunLogo from "./SomunLogo.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
 
-    $: isWindows = $os.platform === "win32"
+    // somun (08/12): o menu de cima (25px) só existe no layout clássico
+    $: isWindows = $os.platform === "win32" && $layoutClassico
 
     $: profilesList = sortByName(keysToID($profiles).filter((a) => a.id !== "admin"))
 
@@ -47,7 +50,7 @@
 </script>
 
 <div class="profiles" style="top: {isWindows ? '25px' : '0'};height: {isWindows ? 'calc(100% - 25px)' : '100%'};">
-    <h1>FreeShow</h1>
+    <SomunLogo tamanho={3.2} />
     <p style="opacity: 0.8;margin-bottom: 20px;"><T id="profile.choose_profile" /></p>
 
     <div class="flex">
