@@ -75,7 +75,7 @@
 {#if !overlay}
     <p class="vazio">Sobreposição não encontrada.</p>
 {:else}
-    <p class="dica">Arraste na prévia para mudar o lugar. Cada saída tem o seu ajuste; o padrão já deixa uma margem para nada ficar cortado.</p>
+    <p class="dica">Arraste na prévia: posição (por saída)</p>
     <div class="saidas">
         {#each SAIDAS_PL as s}
             {@const aj = valorDe(s.id, $overlays)}

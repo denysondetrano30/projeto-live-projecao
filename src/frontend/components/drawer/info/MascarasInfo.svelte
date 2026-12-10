@@ -159,12 +159,12 @@
                 <button class="perigo" on:click={apagar}>Apagar forma</button>
             </div>
         {:else}
-            <p class="dica">Clique numa forma para ver as medidas. Arraste para mover; o quadradinho branco muda o tamanho.</p>
+            <p class="dica">Clique: medidas · Arraste: mover · Quadradinho: tamanho</p>
         {/if}
 
         <div class="titulo" style="margin-top: 14px;">Imagem (PNG)</div>
         <MaterialFilePicker label="Adicionar imagem" value={novaImagem} filter={{ name: "Imagem", extensions: imageExtensions }} on:change={(e) => adicionarImagem(e.detail)} allowEmpty />
-        <p class="dica">Entra como uma peça: arraste, mude o tamanho pelo quadradinho (sem deformar). Fica por cima; o transparente do PNG deixa ver o que está atrás.</p>
+        <p class="dica">Arraste: mover · Quadradinho: tamanho (sem deformar)</p>
         {#if m.png}
             <label>Imagem antiga (tela inteira)
                 <select value={m.pngAjuste || "contain"} on:change={(e) => m && mudarMascara(oid, m.id, (k) => (k.pngAjuste = e.currentTarget.value))}>

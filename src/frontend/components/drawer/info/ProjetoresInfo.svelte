@@ -55,7 +55,7 @@
         <label class="linha">Gama ({(mapa.gama || 2.2).toFixed(1)})
             <input type="range" min="1" max="3" step="0.1" value={mapa.gama || 2.2} on:input={(e) => saida && mudarMapa(saida.id, (m) => (m.gama = Number(e.currentTarget.value)))} />
         </label>
-        <p class="dica">Se o meio da junção ficar mais claro, aumente a gama; se ficar escuro, diminua.</p>
+        <p class="dica">Junção clara: aumente a gama · Escura: diminua</p>
 
         <div class="titulo2">Região da imagem (%)</div>
         <div class="grade">
@@ -64,7 +64,7 @@
             <label>Largura <input type="number" step="0.1" value={pct(regiao.w)} on:change={(e) => reg("w", e.currentTarget.value)} /></label>
             <label>Altura <input type="number" step="0.1" value={pct(regiao.h)} on:change={(e) => reg("h", e.currentTarget.value)} /></label>
         </div>
-        <p class="dica">Qual pedaço da imagem este projetor mostra (100% = a imagem toda). O assistente de junção preenche sozinho.</p>
+        <p class="dica">Área da imagem neste projetor (100% = inteira)</p>
 
         <button class="perigo" on:click={zerar}>Tirar mapeamento desta saída</button>
     {/if}

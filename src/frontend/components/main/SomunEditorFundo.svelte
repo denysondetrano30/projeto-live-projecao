@@ -18,7 +18,7 @@
     let letra = true
 
     const ABAS = ["Forma", "Acabamento", "Cor", "Movimento", "Texto"]
-    const DICAS = ["A forma da luz. Escolha uma e ajuste embaixo.", "Como se a luz fosse vista através de um vidro ou de uma textura.", "Uma paleta num toque, ou as cores na mão.", "Quanto e como se mexe. Em qualquer velocidade o loop fecha sem emenda.", "Palavras que se mexem junto com o fundo: várias enchendo a tela, ou um título grande. Ficam mesmo com letra por cima."]
+    const DICAS = ["A forma da luz. Escolha uma e ajuste embaixo.", "Textura da luz", "Uma paleta num toque, ou as cores na mão.", "Movimento em loop", "Palavras ou título no fundo"]
     type Barra = { k: keyof CfgCriado; label: string }
     const BARRAS: Barra[][] = [
         [
@@ -160,7 +160,7 @@
                     <button class="botao-letra" on:click={() => (letra = !letra)}>
                         <span class="caixa" class:marcada={letra} />Mostrar letra por cima
                     </button>
-                    <span class="dica-baixo">Sempre em loop, sem emenda. O que você mexe aparece na hora.</span>
+                    <span class="dica-baixo">Loop sem emenda</span>
                 </div>
             </div>
 

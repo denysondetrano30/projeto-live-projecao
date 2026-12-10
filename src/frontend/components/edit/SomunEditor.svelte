@@ -225,8 +225,8 @@
         <div class="lado-previa">
             <div class="faixa" class:excecao={ctx.alcance !== "todas"}>
                 <span>{aviso} · {saida === "vertical" ? "vertical" : "horizontal"}</span>
-                {#if avisoTelao}<small>No telão, cada música ainda usa o visual dela; ao mexer aqui, este passa a valer para todas.</small>{/if}
-                {#if !temMusica && tipo === "musica"}<small>Exemplo: abra o slide de uma música para ver a letra dela.</small>{/if}
+                {#if avisoTelao}<small>Ao alterar aqui, vale para todas as músicas.</small>{/if}
+                {#if !temMusica && tipo === "musica"}<small>Abra um slide para ver a letra.</small>{/if}
                 {#if tipo === "biblia"}<small>{$ultimoVersiculo ? "Último versículo que foi para a tela" : "Exemplo: mostre um versículo para ver ele aqui"}</small>{/if}
             </div>
             <div class="previa" class:em-pe={saida === "vertical"} bind:this={quadro}>
@@ -310,7 +310,7 @@
                                 <button class:ativa={v.refLugar === "embaixo"} on:click={() => trocar("refLugar", "embaixo")}>Embaixo do texto</button>
                                 <button class:ativa={v.refLugar === "emcima"} on:click={() => trocar("refLugar", "emcima")}>Em cima do texto</button>
                             </div>
-                            <small class="dica">Se a referência estiver numa caixa própria, dá para arrastar ela na prévia.</small>
+                            <small class="dica">Arraste a referência na prévia.</small>
                         {/if}
                     </details>
                 {/if}

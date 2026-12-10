@@ -114,17 +114,17 @@
             </SelectElem>
         {/each}
 
-        <button class="cartao novo" on:click={() => editorFundo.set({ id: null })} title="Montar um fundo do seu jeito: forma, acabamento, cor e movimento">
+        <button class="cartao novo" on:click={() => editorFundo.set({ id: null })} title="Criar fundo">
             <span class="mais">+</span>
             <span>Criar fundo</span>
         </button>
 
-        <button class="cartao novo" on:click={adicionar} title="Escolher vídeos ou imagens do computador (ou arraste para cá)">
+        <button class="cartao novo" on:click={adicionar} title="Adicionar vídeos ou imagens">
             <span class="mais">+</span>
             <span>Adicionar fundo</span>
         </button>
     </div>
-    <p class="dica">Fundo repete sem parar, atrás da letra. Clique para pôr no telão; clique de novo para tirar.</p>
+    <p class="dica">Clique: ativar · Clique de novo: remover</p>
 </div>
 
 {#if menu}

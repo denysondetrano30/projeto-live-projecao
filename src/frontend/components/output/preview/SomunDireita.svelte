@@ -54,7 +54,7 @@
 
 <div class="somunDireita">
     <div class="limpar">
-        <button disabled={$outLocked || slideCleared} data-title="Tira a letra do telão (os outros limpar estão no botão direito da prévia) [F2]" on:click={limparLetra}>Limpar letra</button>
+        <button disabled={$outLocked || slideCleared} data-title="Limpar letra [F2] · Botão direito na prévia: outros" on:click={limparLetra}>Limpar letra</button>
         <button class="principal" disabled={$outLocked || allCleared} data-title="Limpa tudo do telão [Esc]" on:click={() => clearAll(true)}>Limpar tudo · Esc</button>
     </div>
 

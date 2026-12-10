@@ -28,7 +28,7 @@
 </script>
 
 <MaterialDropdown label="Saída do som" value={atual} defaultValue="speaker_default" options={saidas} on:change={(e) => mudarSaida(e.detail)} />
-<p class="dica">Por onde sai o som dos vídeos e das músicas neste computador (caixa de som, fone ou a mesa de som).</p>
+<p class="dica">Saída de áudio dos vídeos e músicas</p>
 
 <MaterialButton variant="outlined" icon="reset" style="margin-top: 20px;" on:click={resetAudioRouting}>Voltar o som ao padrão</MaterialButton>
 

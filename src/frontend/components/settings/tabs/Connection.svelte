@@ -33,12 +33,12 @@
 
     // Projeto Live: OBS achados na rede
     function projetoLiveStatus(obs: ProjetoLiveObs) {
-        if (obs.status === "connected") return obs.control ? "Conectado" : "Conectado (reinicie o OBS uma vez para liberar o controle)"
+        if (obs.status === "connected") return obs.control ? "Conectado" : "Conectado (reinicie o somun live uma vez)"
         if (obs.status === "connecting") return "Conectando..."
-        if (obs.status === "waiting") return "Confirme no OBS: clique em \"Sim\" na pergunta que apareceu lá"
-        if (obs.status === "denied") return "O OBS não permitiu"
-        if (obs.status === "busy") return "O OBS está respondendo outro pedido; tente de novo"
-        if (obs.status === "failed") return "Não deu para conectar; tente de novo"
+        if (obs.status === "waiting") return "Confirme no somun live (Sim)"
+        if (obs.status === "denied") return "O somun live recusou"
+        if (obs.status === "busy") return "somun live ocupado; tente de novo"
+        if (obs.status === "failed") return "Falha ao conectar; tente de novo"
         if (obs.status === "offline") return "Fora da rede"
         return obs.paired ? "Encontrado" : "Encontrado na rede"
     }

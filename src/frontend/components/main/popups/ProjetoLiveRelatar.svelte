@@ -43,7 +43,7 @@
         <p>Obrigado! Recebemos o seu relato.</p>
         <div class="linha"><button class="ok" on:click={() => activePopup.set(null)}>Fechar</button></div>
     {:else}
-        <p class="dica">Conte o que aconteceu e o que você esperava. Vai junto um registro técnico (sem senhas).</p>
+        <p class="dica">O que aconteceu?</p>
         <textarea bind:value={texto} placeholder="O que aconteceu?" autofocus />
         <input bind:value={contato} placeholder="WhatsApp ou e-mail para resposta (opcional)" />
         {#if print}

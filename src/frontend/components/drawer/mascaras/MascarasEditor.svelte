@@ -85,10 +85,10 @@
 
 <div class="editor">
     {#if !saida}
-        <div class="aviso">Nenhuma saída de tela. Crie uma em Configurações › Saídas.</div>
+        <div class="aviso">Nenhuma saída. Configurações › Saídas.</div>
     {:else if !m}
         <div class="aviso">
-            <p>Máscara recorta o telão no formato dos painéis de LED: só aparece o que estiver dentro das formas, o resto fica preto.</p>
+            <p>Recorta a saída no formato dos painéis de LED.</p>
             <button class="primario" on:click={() => novaMascara(oid)}>+ Criar a primeira máscara</button>
         </div>
     {:else}

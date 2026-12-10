@@ -67,7 +67,7 @@
 {:else if vazio}
     <div class="painel">
         <div class="topo"><h4>Fundo</h4></div>
-        <p class="aviso">Nenhum fundo no telão. Escolha um ao lado: aqui aparecem cor, velocidade e o resto.</p>
+        <p class="aviso">Nenhum fundo no ar.</p>
     </div>
 {/if}
 

@@ -16,7 +16,7 @@
             {#if s.o.mapa?.juncao}<span class="tag">junção</span>{:else if mapaAtivo(s.o.mapa)}<span class="tag">ajustada</span>{/if}
         </button>
     {/each}
-    <p class="dica">Clique numa saída para o ajuste fino (4 cantos, bordas, região). A junção monta tudo de uma vez. Máscaras ficam na aba Máscaras.</p>
+    <p class="dica">Clique numa saída: ajuste fino</p>
 </div>
 
 <style>

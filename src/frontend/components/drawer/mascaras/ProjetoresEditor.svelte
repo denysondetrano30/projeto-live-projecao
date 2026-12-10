@@ -137,7 +137,7 @@
 
             {#if faltam > 0}
                 <div class="falta">
-                    <span>Cada quadrinho é uma <b>saída</b> da Projeção (não a tela do computador). Para essa grade faltam <b>{faltam}</b> saída{faltam === 1 ? "" : "s"}: crie no <b>+</b> e escolha em qual tela cada uma aparece.</span>
+                    <span>Faltam <b>{faltam}</b> saída{faltam === 1 ? "" : "s"} para esta grade.</span>
                     <button on:click={abrirSaidas}>Criar saídas</button>
                 </div>
             {/if}
@@ -179,7 +179,7 @@
             <div class="rodape">
                 <span class="muted">Imagem inteira: <b>{previa.CW} × {previa.CH}</b> px · cada projetor {pw} × {ph}. As faixas mais claras são as sobreposições.</span>
                 <span class="espaco" />
-                {#if temJuncao}<button on:click={() => (desfazerJuncao(), (aplicado = "Junção desfeita: cada saída volta a mostrar a imagem inteira."))}>Desfazer junção</button>{/if}
+                {#if temJuncao}<button on:click={() => (desfazerJuncao(), (aplicado = "Junção desfeita."))}>Desfazer junção</button>{/if}
                 <button class="primario" disabled={!idsGrade.length} on:click={aplicar}>{temJuncao ? "Atualizar junção" : "Aplicar junção"}</button>
             </div>
             {#if aplicado}<p class="ok">{aplicado} Ajuste fino: escolha a saída à esquerda (bordas, gama e 4 cantos).</p>{/if}
@@ -188,7 +188,7 @@
         <div class="aviso">Escolha uma saída à esquerda.</div>
     {:else}
         <div class="cantos">
-            <p class="muted">Arraste os pontos para os cantos reais da tela/parede. Muda na hora no projetor; ligue a grade de teste para alinhar.</p>
+            <p class="muted">Arraste os pontos até os cantos da tela · Use a grade de teste</p>
             <div class="area">
                 <div class="caixa" bind:this={caixa} style="aspect-ratio: {bw * (1 + 2 * M)} / {bh * (1 + 2 * M)};">
                     <div class="tela" style="left: {(M / (1 + 2 * M)) * 100}%; top: {(M / (1 + 2 * M)) * 100}%; width: {(1 / (1 + 2 * M)) * 100}%; height: {(1 / (1 + 2 * M)) * 100}%;" />

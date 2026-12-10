@@ -479,10 +479,10 @@ export function plForget(cultoId: string) {
 /* Conta do Projeto Live (Firebase): busca os cultos publicados sozinha       */
 
 export const FIREBASE_ERROR: { [code: string]: string } = {
-    not_configured: "A conta do Projeto Live ainda não foi configurada neste programa.",
+    not_configured: "Conta do somun não configurada.",
     wrong_password: "E-mail ou senha errados.",
     no_user: "Não existe conta com esse e-mail.",
-    network: "Sem internet agora. Os cultos já baixados continuam funcionando.",
+    network: "Sem internet. Os cultos baixados continuam disponíveis.",
     expired: "O login venceu. Entre de novo.",
     other: "O Firebase recusou o pedido."
 }

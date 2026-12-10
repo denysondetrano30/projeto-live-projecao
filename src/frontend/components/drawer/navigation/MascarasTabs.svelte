@@ -47,7 +47,7 @@
             </div>
         {/each}
         <button class="nova" on:click={() => novaMascara(saida.id)}>+ Nova máscara</button>
-        <p class="dica">A bolinha acesa é a máscara que está no telão agora. Clique no nome para editar.</p>
+        <p class="dica">Bolinha acesa: no ar · Clique: editar</p>
     {/if}
 </div>
 

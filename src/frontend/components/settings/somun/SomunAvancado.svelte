@@ -81,17 +81,17 @@
 <MaterialPopupButton label="Partes da música (nomes e cores)" name={groupsString} value={groupsString ? "." : ""} popupId="manage_groups" icon="groups" />
 
 <Title label="Desempenho" icon="settings" />
-<MaterialToggleSwitch label="Desligar a aceleração da placa de vídeo" title="Ajuda quando o telão pisca ou fica preto; vale ao abrir de novo" checked={disableHardwareAcceleration} defaultValue={false} on:change={toggleHardwareAcceleration} />
+<MaterialToggleSwitch label="Desligar a aceleração da placa de vídeo" title="Se a saída piscar ou ficar preta (reinicie)" checked={disableHardwareAcceleration} defaultValue={false} on:change={toggleHardwareAcceleration} />
 {#if graphicsDeviceSupported}
     <MaterialDropdown label="Placa de vídeo" value={graphicsDevice} defaultValue="" options={graphicsDeviceOptions} on:change={changeGraphicsDevice} />
 {/if}
 
 <Title label="Sincronizar (conta ChurchApps, por enquanto)" icon="cloud" />
-<p class="dica">Deixa as músicas e os cultos iguais em mais de um computador.</p>
+<p class="dica">Músicas e cultos iguais em vários computadores</p>
 <Files parte="nuvem" />
 
 <Title label="Perfis de acesso" icon="profiles" />
-<MaterialButton variant="outlined" icon="profiles" style="width: 100%;" on:click={() => settingsTab.set("profiles")}>Abrir os perfis de acesso (senha para o voluntário só operar)</MaterialButton>
+<MaterialButton variant="outlined" icon="profiles" style="width: 100%;" on:click={() => settingsTab.set("profiles")}>Perfis de acesso</MaterialButton>
 
 <Title label="Layout clássico" icon="info" />
 <MaterialToggleSwitch label="Layout clássico (temporário)" title="Volta as cores e a tela antigas (temporário)" checked={$layoutClassico} defaultValue={false} on:change={(e) => definirLayoutClassico(e.detail)} />

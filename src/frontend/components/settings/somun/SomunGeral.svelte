@@ -51,4 +51,4 @@
 
 <MaterialToggleSwitch label="No fim da música, a seta passa para o próximo item" title="Sem precisar clicar no roteiro" checked={$special.nextItemOnLastSlide !== false} defaultValue={true} on:change={(e) => updateSpecial(e.detail, "nextItemOnLastSlide", true)} />
 <MaterialToggleSwitch label="Ligar o telão ao abrir" title="O telão já começa ligado quando o tela abre" checked={$autoOutput} defaultValue={false} on:change={(e) => autoOutput.set(e.detail)} />
-<SomunEscolha titulo="Transição entre slides" opcoes={transicoes} value={transicaoAtual} dica="Como um slide passa para o outro no telão. Um estilo com transição própria continua usando a dele." on:change={(e) => mudarTransicao(e.detail)} />
+<SomunEscolha titulo="Transição entre slides" opcoes={transicoes} value={transicaoAtual} dica="Transição entre slides" on:change={(e) => mudarTransicao(e.detail)} />

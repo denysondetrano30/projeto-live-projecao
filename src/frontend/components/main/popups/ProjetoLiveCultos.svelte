@@ -111,14 +111,14 @@
         </div>
     {:else if online}
         <form class="top" on:submit|preventDefault={signIn}>
-            <p class="hint">Entre com a conta do Projeto Live para receber os cultos sozinho.</p>
+            <p class="hint">Entre com a conta do somun.</p>
             <input class="field" type="email" placeholder="E-mail" bind:value={email} autocomplete="username" />
             <input class="field" type="password" placeholder="Senha" bind:value={password} autocomplete="current-password" />
             <MaterialButton variant="contained" icon="check" title="Entrar" on:click={signIn} disabled={busy || !email || !password}>Entrar</MaterialButton>
         </form>
     {:else}
         <div class="top">
-            <p class="hint">Enquanto o app do Diretor não está ligado à internet, ele copia o culto em "Copiar para a Projeção". Cole aqui.</p>
+            <p class="hint">Ou cole o culto copiado no Diretor.</p>
             <MaterialButton variant="contained" icon="paste" title="Colar culto do Diretor" on:click={pasteFromDirector} disabled={busy}>Colar culto do Diretor</MaterialButton>
         </div>
     {/if}
