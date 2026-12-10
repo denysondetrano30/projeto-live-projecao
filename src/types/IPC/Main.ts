@@ -291,11 +291,11 @@ export interface MainSendPayloads {
     [Main.OPEN_FOLDER]: { channel: string; title?: string; path?: string }
     [Main.OPEN_FILE]: { id: string; channel: string; title?: string; filter: any; multiple: boolean; read?: boolean }
     // SYNC
-    [Main.CAN_SYNC]?: { id: SyncProviderId }
+    [Main.CAN_SYNC]?: { id: SyncProviderId; teamId?: string; refreshToken?: string }
     [Main.GET_TEAMS]?: { id: SyncProviderId }
-    [Main.CLOUD_DATA]: { id: SyncProviderId; churchId: string; teamId: string }
-    [Main.CLOUD_SYNC]: { id: SyncProviderId; churchId: string; teamId: string; method: "merge" | "read_only" | "upload" | "replace" }
-    [Main.RESTORE_CLOUD_BACKUP]: { id: SyncProviderId; churchId: string; teamId: string }
+    [Main.CLOUD_DATA]: { id: SyncProviderId; churchId: string; teamId: string; refreshToken?: string }
+    [Main.CLOUD_SYNC]: { id: SyncProviderId; churchId: string; teamId: string; method: "merge" | "read_only" | "upload" | "replace"; refreshToken?: string }
+    [Main.RESTORE_CLOUD_BACKUP]: { id: SyncProviderId; churchId: string; teamId: string; refreshToken?: string }
     [Main.GET_CONVERSATION_ID]: { teamId: string }
     [Main.SEND_SOCKET_MESSAGE]: { churchId: string; teamId: string; displayName: string; content: string }
     // Provider-based routing

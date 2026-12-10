@@ -15,7 +15,7 @@
     import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
     import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
-    import Files from "../tabs/Files.svelte"
+    import SomunSincronizar from "./SomunSincronizar.svelte"
 
     function updateSpecial(value: any, key: string) {
         special.update((a) => {
@@ -86,9 +86,8 @@
     <MaterialDropdown label="Placa de vídeo" value={graphicsDevice} defaultValue="" options={graphicsDeviceOptions} on:change={changeGraphicsDevice} />
 {/if}
 
-<Title label="Sincronizar (conta ChurchApps, por enquanto)" icon="cloud" />
-<p class="dica">Músicas e cultos iguais em vários computadores</p>
-<Files parte="nuvem" />
+<Title label="Sincronizar" icon="cloud" />
+<SomunSincronizar />
 
 <Title label="Perfis de acesso" icon="profiles" />
 <MaterialButton variant="outlined" icon="profiles" style="width: 100%;" on:click={() => settingsTab.set("profiles")}>Perfis de acesso</MaterialButton>
@@ -100,9 +99,4 @@
 <MaterialButton icon="reset" style="width: 100%;padding: 12px;" on:click={() => activePopup.set("reset_all")} white red>Apagar tudo e voltar o tela ao zero</MaterialButton>
 
 <style>
-    .dica {
-        opacity: 0.6;
-        font-size: 0.85em;
-        padding: 0 2px 8px;
-    }
 </style>

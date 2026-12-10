@@ -11,14 +11,22 @@ import { sendMain } from "../IPC/main"
 import { asyncPool, createFolder, deleteFile, deleteFolderAsync, doesPathExistAsync, getDataFolderPath, getFileStatsAsync, getTimePointString, loadShows, moveFileAsync, readFileAsync, readFolderAsync, writeFileAsync } from "../utils/files"
 import { clone, getMachineId } from "../utils/helpers"
 import { getChurchAppsSyncManager } from "./ChurchAppsSyncManager"
+import { getSomunSyncManager, setSomunSyncAccount } from "./SomunSyncManager"
 import { SyncLedger, type Changes } from "./syncLedger"
 
-export type SyncProviderId = "churchApps"
-const getManager = {
-    churchApps: getChurchAppsSyncManager
+// somun (10/12): "somun" = a conta do somun (Firebase da igreja); churchId e teamId = uid da conta
+export type SyncProviderId = "churchApps" | "somun"
+const getManager: { [id in SyncProviderId]: () => any } = {
+    churchApps: getChurchAppsSyncManager,
+    somun: getSomunSyncManager
 }
 
-export async function canSync({ id }: { id: SyncProviderId } = { id: "churchApps" }): Promise<boolean> {
+function somunConta(data: { id?: SyncProviderId; teamId?: string; refreshToken?: string }) {
+    if (data.id === "somun" && data.teamId && data.refreshToken) setSomunSyncAccount(data.teamId, data.refreshToken)
+}
+
+export async function canSync({ id, teamId, refreshToken }: { id: SyncProviderId; teamId?: string; refreshToken?: string } = { id: "churchApps" }): Promise<boolean> {
+    somunConta({ id, teamId, refreshToken })
     const provider = getManager[id]()
     if (!provider) return false
 
@@ -32,7 +40,8 @@ export async function getSyncTeams({ id }: { id: SyncProviderId } = { id: "churc
     return provider.getTeams()
 }
 
-export async function hasTeamData({ id, churchId, teamId }: { id: SyncProviderId; churchId: string; teamId: string }) {
+export async function hasTeamData({ id, churchId, teamId, refreshToken }: { id: SyncProviderId; churchId: string; teamId: string; refreshToken?: string }) {
+    somunConta({ id, teamId, refreshToken })
     const provider = getManager[id]()
     if (!provider) return false
 
@@ -66,7 +75,8 @@ function getMergeGuardKey(data: { id: SyncProviderId; churchId: string; teamId: 
     return `${data.id}:${data.churchId}:${data.teamId}`
 }
 
-export async function syncData(data: { id: SyncProviderId; churchId: string; teamId: string; method: "merge" | "read_only" | "upload" | "replace" }) {
+export async function syncData(data: { id: SyncProviderId; churchId: string; teamId: string; method: "merge" | "read_only" | "upload" | "replace"; refreshToken?: string }) {
+    somunConta(data)
     let readOnly = data.method === "read_only" || data.method === "replace" // never write to cloud
     let localMergedIn = false
     const changedFiles: string[] = [] // WIP write changes
@@ -528,7 +538,8 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
     }
 }
 
-export async function restoreCloudBackup(data: { id: SyncProviderId; churchId: string; teamId: string }) {
+export async function restoreCloudBackup(data: { id: SyncProviderId; churchId: string; teamId: string; refreshToken?: string }) {
+    somunConta(data)
     const provider = getManager[data.id]()
     if (!provider) return { success: false, error: "Sync provider not available" }
 

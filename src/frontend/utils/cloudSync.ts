@@ -11,6 +11,31 @@ import { confirmCustom } from "./popup"
 import { getSyncedSettings, save } from "./save"
 import { SocketHelper } from "./SocketHelper"
 import { contentProviderSync } from "./startup"
+import { plCultos } from "./projetoLiveCultos"
+
+// somun (10/12): sincronização pela conta do somun (Firebase da igreja) — id "somun", time = uid da conta
+export function somunSyncAtivo() {
+    return get(cloudSyncData).enabled === true && get(cloudSyncData).id === "somun"
+}
+function somunConta() {
+    const acc = get(plCultos).account
+    return acc?.uid && acc.refreshToken ? acc : null
+}
+export async function ativarSyncSomun(ligar: boolean) {
+    if (!ligar) {
+        cloudSyncData.update((a) => ({ ...a, enabled: false }))
+        return
+    }
+    const acc = somunConta()
+    if (!acc) {
+        alertMessage.set("Entre na conta do somun primeiro.")
+        activePopup.set("alert")
+        return
+    }
+    const deviceName = get(cloudSyncData).deviceName || (await requestMain(Main.GET_DEVICE_NAME))
+    cloudSyncData.update((a) => ({ ...a, id: "somun", enabled: true, deviceName, team: { id: acc.uid, churchId: acc.uid, name: "conta do somun" }, cloudMethod: "merge" }))
+    syncWithCloud()
+}
 
 let pendingSync: { startup: boolean } | null = null
 function queueProviderSync(startup: boolean) {
@@ -31,6 +56,11 @@ export async function setupCloudSync(auto: boolean = false) {
 
     if (get(cloudSyncData).enabled === false) {
         syncFinished()
+        return
+    }
+    if (get(cloudSyncData).id === "somun") {
+        if (get(cloudSyncData).enabled) await syncWithCloud()
+        else syncFinished()
         return
     }
     if (auto && get(cloudSyncData).id) {
@@ -114,7 +144,12 @@ export async function chooseTeam(team: { id: string; churchId: string; name: str
 export let isSyncing = false
 // let lastSync = 0
 export async function syncWithCloud(initialize: boolean = false, isClosing: boolean = false) {
-    if (!get(providerConnections).churchApps) {
+    const somun = get(cloudSyncData).id === "somun"
+    if (somun && !somunConta()) {
+        syncFinished()
+        return false
+    }
+    if (!somun && !get(providerConnections).churchApps) {
         syncFinished()
         return false
     }
@@ -154,13 +189,15 @@ export async function syncWithCloud(initialize: boolean = false, isClosing: bool
         activeEdit.set({ items: [] })
     }
 
-    if (!isClosing) socketConnect()
+    if (!isClosing && !somun) socketConnect()
 
     const timeout = 5 * 60 * 1000 // 5 minutes
-    const status = await requestMain(Main.CLOUD_SYNC, { id: data.id as any, churchId: data.team.churchId, teamId: data.team.id, method }, () => {}, timeout)
+    const status = await requestMain(Main.CLOUD_SYNC, { id: data.id as any, churchId: data.team.churchId, teamId: data.team.id, method, refreshToken: somun ? somunConta()?.refreshToken : undefined }, () => {}, timeout).catch(() => null)
     isSyncing = false
+    if (somun) cloudSyncData.update((a) => ({ ...a, ultimaSync: status?.success ? Date.now() : (a as any).ultimaSync, ultimoErro: status?.success ? "" : status?.error || "falha" }) as any)
 
     if (!status) {
+        if (somun) setStatus("error", 1)
         syncFinished()
         return
     }

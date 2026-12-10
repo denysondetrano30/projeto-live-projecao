@@ -79,6 +79,12 @@ async function accessToken(refreshToken: string): Promise<{ ok: true; token: str
     }
 }
 
+// somun (10/12): o token de acesso para outras partes do processo principal (sincronização do tela).
+export async function plFirebaseToken(refreshToken: string) {
+    if (!plFirebaseReady()) return { ok: false as const, error: "not_configured" as const }
+    return accessToken(refreshToken)
+}
+
 // Valor do Firestore (com o tipo junto) para valor comum.
 function plain(value: any): any {
     if (!value || typeof value !== "object") return null
