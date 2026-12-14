@@ -1,7 +1,7 @@
 import { defineConfig } from "vite"
 import { svelte, vitePreprocess } from "@sveltejs/vite-plugin-svelte"
 import { resolve } from "path"
-import { copyFileSync, mkdirSync, existsSync } from "fs"
+import { copyFileSync, mkdirSync, existsSync, readdirSync } from "fs"
 
 // Define server configurations
 export const servers = {
@@ -38,6 +38,14 @@ function copyServerFiles(id) {
         if (!existsSync(htmlDest)) {
             mkdirSync(htmlDest, { recursive: true })
         }
+    }
+
+    // somun (14/12): ícones próprios da página (ex.: "deck. TELA" no remote e no controller)
+    const icones = resolve(root, `src/server/${id}/icones`)
+    if (existsSync(icones)) {
+        const iconesDest = resolve(dest, "icones")
+        if (!existsSync(iconesDest)) mkdirSync(iconesDest, { recursive: true })
+        readdirSync(icones).forEach((nome) => files.push({ src: resolve(icones, nome), dest: resolve(iconesDest, nome) }))
     }
 
     files.forEach(({ src, dest: targetDest }) => {
