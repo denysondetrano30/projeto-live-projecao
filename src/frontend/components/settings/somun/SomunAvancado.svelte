@@ -1,14 +1,13 @@
 <script lang="ts">
     // somun tela (30/11): "Avançado" — o que vem do FreeShow e quase ninguém usa, num lugar só
     // (escolha dela): atalhos, grupos da música, desempenho, sincronizar pelo Drive, perfis de
-    // acesso, layout clássico (até sair) e apagar tudo.
+    // acesso e apagar tudo (o layout clássico saiu em 14/12).
     import { onMount } from "svelte"
     import { Main } from "../../../../types/IPC/Main"
     import { requestMain, sendMain } from "../../../IPC/main"
     import { activePopup, alertMessage, dictionary, groups, settingsTab, special } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { isGroupHidden } from "../../../utils/profile"
-    import { definirLayoutClassico, layoutClassico } from "../../../utils/projetoLiveLayout"
     import { sortByName } from "../../helpers/array"
     import Title from "../../input/Title.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -91,9 +90,6 @@
 
 <Title label="Perfis de acesso" icon="profiles" />
 <MaterialButton variant="outlined" icon="profiles" style="width: 100%;" on:click={() => settingsTab.set("profiles")}>Perfis de acesso</MaterialButton>
-
-<Title label="Layout clássico" icon="info" />
-<MaterialToggleSwitch label="Layout clássico (temporário)" title="Volta as cores e a tela antigas (temporário)" checked={$layoutClassico} defaultValue={false} on:change={(e) => definirLayoutClassico(e.detail)} />
 
 <Title label="Apagar tudo" icon="reset" />
 <MaterialButton icon="reset" style="width: 100%;padding: 12px;" on:click={() => activePopup.set("reset_all")} white red>Apagar tudo e voltar o tela ao zero</MaterialButton>

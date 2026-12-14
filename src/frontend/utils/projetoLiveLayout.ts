@@ -3,10 +3,10 @@
 //
 // - Na primeira vez, a Projeção passa a usar o tema "somun" (preto/cinzas, Outfit, vermelho só para o
 //   que está no ar).
-// - Saída de segurança: Configurações > Geral > "Layout clássico do FreeShow" volta o tema e a tela
-//   antigos (special.plLayoutClassico). As partes novas da tela olham `layoutClassico`.
+// - 14/12 (ela): o layout clássico saiu. `layoutClassico` fica sempre falso (o código antigo que ainda
+//   olha para ele segue o nosso layout); quem estava no clássico volta ao nosso ao abrir.
 
-import { derived, get, writable } from "svelte/store"
+import { get, readable, writable } from "svelte/store"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { clone } from "../components/helpers/array"
 import { activeDrawerTab, activePage, activeProject, drawer, drawerTabsData, loaded, projects, projectView, special, theme, themes } from "../stores"
@@ -15,7 +15,7 @@ import { updateThemeValues } from "./updateSettings"
 
 export const TEMA_SOMUN = "somun"
 
-export const layoutClassico = derived(special, ($special) => !!$special?.plLayoutClassico)
+export const layoutClassico = readable(false)
 
 // Editor único (somun tela, 28/11): o Editor junta o antigo "Padrões". "Editor completo" abre o editor
 // antigo do FreeShow (todas as opções) para este slide, até clicar em "Voltar ao Editor".
@@ -36,15 +36,6 @@ function usarTema(id: string) {
     // os degradês do somun não existem nos outros temas: volta ao valor do global.css
     ;["--pl-gradiente", "--pl-gradiente-borda", "--pl-gradiente-barra"].forEach((v) => document.documentElement.style.removeProperty(v))
     updateThemeValues(valores)
-}
-
-export function definirLayoutClassico(classico: boolean) {
-    special.update((a) => {
-        if (classico) a.plLayoutClassico = true
-        else delete a.plLayoutClassico
-        return a
-    })
-    usarTema(classico ? "default" : TEMA_SOMUN)
 }
 
 // "⋯" > Máscaras / Projetores: abas da gaveta que saíram da lista de abas
@@ -72,16 +63,22 @@ function abrirUltimoProjeto() {
     openProject(lista[0][0])
 }
 
-// Primeira vez (depois das configurações carregadas): tema somun, a não ser que o clássico esteja ligado.
+// Primeira vez (depois das configurações carregadas): tema somun.
 let feito = false
 loaded.subscribe((ok) => {
     if (!ok || feito) return
     feito = true
     setTimeout(() => {
         const s = get(special) || {}
-        if (s.plLayoutClassico) return
+        const vinhaDoClassico = !!s.plLayoutClassico
+        if (vinhaDoClassico) {
+            special.update((a) => {
+                delete a.plLayoutClassico
+                return a
+            })
+        }
         abrirUltimoProjeto()
-        if (!s.plSomunTema) {
+        if (!s.plSomunTema || vinhaDoClassico) {
             special.update((a) => {
                 a.plSomunTema = true
                 return a
