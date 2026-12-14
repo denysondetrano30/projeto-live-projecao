@@ -1,5 +1,14 @@
 appId: app.freeshow
-productName: FreeShow
+# somun tela (14/12, pedido dela): nome do programa no Windows; o .exe passa a ser somun-tela.exe
+# (as configurações antigas em %APPDATA%\FreeShow mudam de pasta em src/electron/somunNome.ts)
+productName: somun tela
+executableName: somun-tela
+# o que o Windows mostra (Gerenciador de Tarefas, firewall, propriedades do .exe)
+extraMetadata:
+    description: somun tela
+    author:
+        name: somun
+copyright: somun tela, baseado no FreeShow (GPL)
 artifactName: FreeShow-${version}-${arch}.${ext}
 
 files:

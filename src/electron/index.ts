@@ -1,6 +1,8 @@
 // ----- FreeShow -----
 // This is the electron entry point
 
+// somun tela (14/12): tem de ser o primeiro (muda a pasta de configurações antiga "FreeShow")
+import "./somunNome"
 import type { Rectangle } from "electron"
 import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
 import { AUDIO, BLACKMAGIC, CLOUD, EXPORT, MAIN, NDI, OMT, OUTPUT, STARTUP } from "../types/Channels"

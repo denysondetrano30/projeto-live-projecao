@@ -30,7 +30,7 @@ let busy = false
 let readyNumber = 0
 let readyFile = ""
 
-// o somun live está na mesma pasta? (FreeShow.exe fica em <pasta>\Projecao)
+// o somun live está na mesma pasta? (somun-tela.exe fica em <pasta>\Projecao)
 function withLive(): boolean {
     return existsSync(join(dirname(process.execPath), "..", "OBS", "bin", "64bit", "obs64.exe"))
 }
