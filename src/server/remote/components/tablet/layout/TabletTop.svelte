@@ -10,7 +10,7 @@
 
 <div class="top">
     <span class="logo-area">
-        <h1 style="align-self: center;width: 100%;padding: 0px 10px;text-align: center;font-size: 1.8em;">FreeShow</h1>
+        <h1 style="align-self: center;width: 100%;padding: 0px 10px;text-align: center;font-size: 1.8em;font-weight: 800;">tela<span style="color: #e5483b;">.</span></h1>
     </span>
     <span class="middle-buttons">
         <!-- Show Mode -->

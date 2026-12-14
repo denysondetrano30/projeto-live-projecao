@@ -5,7 +5,8 @@
     import { send } from "../util/socket"
     import { _get, _update, dictionary, password } from "../util/stores"
 
-    const freeshowLogo = new URL("../../../../public/import-logos/freeshow.webp", import.meta.url).href
+    // somun (14/12, pedido dela): o ícone "deck. TELA" no lugar do logo e do nome do FreeShow
+    const somunLogo = "icones/deck-tela-192.png"
 
     function submit() {
         const password = _get("password").stored
@@ -17,8 +18,7 @@
 <div class="auth-page">
     <div class="panel">
         <div class="brand">
-            <img class="logo" src={freeshowLogo} alt="FreeShow logo" draggable="false" />
-            <h1>RemoteShow</h1>
+            <img class="logo" src={somunLogo} alt="deck." draggable="false" />
         </div>
 
         <form on:submit|preventDefault={submit} class="auth-form">
@@ -72,8 +72,9 @@
         align-self: center;
     }
     .logo {
-        width: 50px;
-        height: 50px;
+        width: 72px;
+        height: 72px;
+        border-radius: 16px;
         object-fit: contain;
         flex-shrink: 0;
         display: block;
