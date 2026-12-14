@@ -1,9 +1,10 @@
 // somun: atualização automática (decidido com ela em 25/11). Só Windows por enquanto.
 //
-// O somun live e o somun tela vêm no MESMO instalador, então a atualização é uma só: o instalador
-// inteiro, publicado pelo workflow do somun live em Releases > "33.0.1-projetolive" (sem login),
-// junto com "somun-versao.json" ({ numero, tamanho }). O instalador grava o número dele em
-// <pasta do somun>\somun-versao.txt.
+// 14/12: há três instaladores (completo, só live, só tela), publicados pelo workflow do somun live em
+// Releases > "33.0.1-projetolive" (sem login), junto com "somun-versao.json" ({ numero, tamanho, live,
+// tela }: os tamanhos de cada um). O instalador grava o número dele em <pasta do somun>\somun-versao.txt.
+// Com o somun live na mesma pasta, a atualização é a do completo (ProjetoLive-Instalador.exe); sem ele,
+// só a do tela (somun-tela-instalador.exe).
 //
 // - Confere ao abrir e a cada 2 horas. Versão nova = número de lá maior que o daqui.
 // - Quem baixa é o somun live (ele sabe quando está transmitindo e não baixa no ar). O somun tela só
@@ -28,6 +29,11 @@ let started = false
 let busy = false
 let readyNumber = 0
 let readyFile = ""
+
+// o somun live está na mesma pasta? (FreeShow.exe fica em <pasta>\Projecao)
+function withLive(): boolean {
+    return existsSync(join(dirname(process.execPath), "..", "OBS", "bin", "64bit", "obs64.exe"))
+}
 
 function localNumber(): number {
     try {
@@ -66,18 +72,20 @@ async function check() {
         }
         const res = await fetch(`${BASE}/somun-versao.json?t=${Date.now()}`, { cache: "no-store" })
         if (!res.ok) return
-        const info = (await res.json()) as { numero?: number; tamanho?: number }
+        const info = (await res.json()) as { numero?: number; tamanho?: number; tela?: number }
+        const completo = withLive()
         const numero = Number(info.numero) || 0
-        const tamanho = Number(info.tamanho) || 0
+        const tamanho = Number(completo ? info.tamanho : info.tela) || 0
         if (numero <= mine || !tamanho) return
 
-        const file = join(tmpdir(), `somun-atualizacao-${numero}.exe`)
+        const file = join(tmpdir(), completo ? `somun-atualizacao-${numero}.exe` : `somun-atualizacao-${numero}-tela.exe`)
         const complete = () => existsSync(file) && statSync(file).size === tamanho
         if (!complete()) {
             // o somun live baixa; aqui só se ele não estiver aberto
             if (running("obs64.exe")) return
             const part = file + ".tela.part"
-            const download = await fetch(`${BASE}/ProjetoLive-Instalador.exe?t=${Date.now()}`, { cache: "no-store" })
+            const asset = completo ? "ProjetoLive-Instalador.exe" : "somun-tela-instalador.exe"
+            const download = await fetch(`${BASE}/${asset}?t=${Date.now()}`, { cache: "no-store" })
             if (!download.ok || !download.body) return
             await pipeline(Readable.fromWeb(download.body as any), createWriteStream(part))
             if (statSync(part).size !== tamanho) {
