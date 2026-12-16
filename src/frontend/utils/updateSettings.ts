@@ -278,7 +278,7 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     initialized: (v: any) => {
         if (!v) {
             // FIRST TIME USER — somun (16/12): a nossa abertura (3 telas + login + apresentação)
-            somunAbertura.set(true)
+            somunAbertura.set("novo")
         }
     },
     activeProject: (v: any) => {
@@ -469,6 +469,8 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
         }
 
         special.set(v)
+        // somun (16/12): quem já usava o tela também vê a abertura uma vez
+        if (!v.somunAberturaVista && !get(somunAbertura)) somunAbertura.set(true)
     },
     timeline: (v: any) => timeline.set(v),
     timecode: (v: any) => timecode.set(v),

@@ -5,7 +5,7 @@
     import { onMount } from "svelte"
     import { Main } from "../../../types/IPC/Main"
     import { requestMain, sendMain } from "../../IPC/main"
-    import { dataPath, guideActive, somunAbertura } from "../../stores"
+    import { dataPath, guideActive, somunAbertura, special } from "../../stores"
     import { createData } from "../../utils/createData"
     import { plCultos, plCultosLoad, plSignIn } from "../../utils/projetoLiveCultos"
     import SomunLogo from "./SomunLogo.svelte"
@@ -43,8 +43,11 @@
 
     // o que o "Começar" do FreeShow fazia (pasta padrão), e a apresentação das janelas
     function terminar() {
-        requestMain(Main.GET_PATHS, undefined, (a) => (a ? createData(a) : null))
-        sendMain(Main.REFRESH_SHOWS)
+        if ($somunAbertura === "novo") {
+            requestMain(Main.GET_PATHS, undefined, (a) => (a ? createData(a) : null))
+            sendMain(Main.REFRESH_SHOWS)
+        }
+        special.update((s) => ({ ...s, somunAberturaVista: true }))
         somunAbertura.set(false)
         setTimeout(() => guideActive.set(true), 1200)
     }
