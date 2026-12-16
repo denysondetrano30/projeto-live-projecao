@@ -1,4 +1,5 @@
 import { get } from "svelte/store"
+import { aplicarTemaSomun } from "./projetoLiveLayout"
 import { uid } from "uid"
 import { OUTPUT } from "../../types/Channels"
 import { Main } from "../../types/IPC/Main"
@@ -279,6 +280,8 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
         if (!v) {
             // FIRST TIME USER — somun (16/12): a nossa abertura (3 telas + login + apresentação)
             somunAbertura.set("novo")
+            // depois de "apagar tudo" as configurações padrão (tema do FreeShow) chegam por cima: o somun entra depois
+            setTimeout(aplicarTemaSomun, 300)
         }
     },
     activeProject: (v: any) => {
