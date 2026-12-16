@@ -63,6 +63,12 @@ function abrirUltimoProjeto() {
     openProject(lista[0][0])
 }
 
+// Abertura do somun (primeira vez, ou depois de "apagar tudo"): garante o tema somun.
+export function aplicarTemaSomun() {
+    special.update((a) => ({ ...(a || {}), plSomunTema: true }))
+    usarTema(TEMA_SOMUN)
+}
+
 // Primeira vez (depois das configurações carregadas): tema somun.
 let feito = false
 loaded.subscribe((ok) => {

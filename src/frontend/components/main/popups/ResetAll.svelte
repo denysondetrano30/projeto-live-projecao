@@ -2,7 +2,8 @@
     import { Main } from "../../../../types/IPC/Main"
     import type { SaveData } from "../../../../types/Save"
     import { sendMain } from "../../../IPC/main"
-    import { activeEdit, activePage, activePopup, activeShow, deletedShows, drawSettings, renamedShows, scripturesCache } from "../../../stores"
+    import { activeEdit, activePage, activePopup, activeShow, deletedShows, drawSettings, renamedShows, scripturesCache, somunAbertura } from "../../../stores"
+    import { aplicarTemaSomun } from "../../../utils/projetoLiveLayout"
     import { save } from "../../../utils/save"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -54,7 +55,10 @@
         activeEdit.set({ items: [] })
 
         activePage.set("show")
-        activePopup.set("initialize")
+        // somun (16/12): no lugar das boas-vindas do FreeShow, a nossa abertura, já com o tema somun
+        activePopup.set(null)
+        aplicarTemaSomun()
+        somunAbertura.set("novo")
     }
 </script>
 

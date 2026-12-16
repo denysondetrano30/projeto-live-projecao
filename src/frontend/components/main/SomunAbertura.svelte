@@ -5,7 +5,8 @@
     import { onMount } from "svelte"
     import { Main } from "../../../types/IPC/Main"
     import { requestMain, sendMain } from "../../IPC/main"
-    import { dataPath, guideActive, somunAbertura, special } from "../../stores"
+    import { activePopup, dataPath, guideActive, somunAbertura, special } from "../../stores"
+    import { aplicarTemaSomun } from "../../utils/projetoLiveLayout"
     import { createData } from "../../utils/createData"
     import { plCultos, plCultosLoad, plSignIn } from "../../utils/projetoLiveCultos"
     import SomunLogo from "./SomunLogo.svelte"
@@ -19,6 +20,8 @@
 
     onMount(() => {
         if (!$dataPath) sendMain(Main.DATA_PATH)
+        if ($activePopup === "initialize") activePopup.set(null)
+        if ($somunAbertura === "novo") aplicarTemaSomun()
         plCultosLoad()
     })
 
