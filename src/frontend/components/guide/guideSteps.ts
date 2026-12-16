@@ -8,7 +8,7 @@ import { OutputHelper } from "../helpers/OutputHelper"
 import { loadShows } from "../helpers/setShow"
 import { clearAll } from "../output/clear"
 
-export const guideSteps = [
+export const freeshowGuideSteps = [
     {
         title: "guide.start",
         description: "guide_description.start",
@@ -192,3 +192,45 @@ function closeDrawer() {
 function openDrawer() {
     if (get(drawer).height <= minHeight) drawer.set({ height: get(drawer).stored || DEFAULT_DRAWER_HEIGHT, stored: null })
 }
+
+// somun (16/12, pedido dela): a apresentação das janelas e abas do tela, com as nossas frases (curtas).
+// titulo/texto já em português (o Guide mostra direto, sem tradução). Passo sem a peça na tela é pulado.
+export const guideSteps: { titulo: string; texto: string; query: string; pre?: () => void; timeout?: number; title?: string; description?: string }[] = [
+    {
+        titulo: "Culto",
+        texto: "Escolha o culto. O do Diretor chega sozinho.",
+        query: ".botaoSeletor",
+        pre: () => {
+            activePage.set("show")
+            activePopup.set(null)
+            focusMode.set(false)
+        },
+        timeout: 200
+    },
+    {
+        titulo: "Roteiro",
+        texto: "As partes do culto, em ordem.",
+        query: "#projectArea",
+        pre: () => {
+            projectView.set(false)
+            closeDrawer()
+        }
+    },
+    {
+        titulo: "Biblioteca",
+        texto: "Músicas, Bíblia, mídias e fundos.",
+        query: ".drawer",
+        pre: () => {
+            openDrawer()
+            activeDrawerTab.set("shows")
+        }
+    },
+    { titulo: "Slides", texto: "Clique no slide para mandar ao telão.", query: "#showArea", pre: () => closeDrawer() },
+    { titulo: "No ar", texto: "O que está no telão agora.", query: "#previewArea" },
+    { titulo: "Limpar", texto: "Tira a letra, o fundo ou tudo.", query: "#previewArea .clear" },
+    { titulo: "Editar", texto: "Muda a letra e o visual do slide.", query: "#somunAbaEditar" },
+    { titulo: "Palco", texto: "O retorno dos músicos e do pregador.", query: "#somunAbaPalco" },
+    { titulo: "Transmissão", texto: "O que vai para a live.", query: "#somunTransmissao" },
+    { titulo: "Telão", texto: "Liga e desliga o telão.", query: "#output_window_button" },
+    { titulo: "Mais", texto: "Desenhar, projetores e configurações.", query: ".tresPontos", pre: () => activePage.set("show") }
+]

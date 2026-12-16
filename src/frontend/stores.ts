@@ -81,6 +81,8 @@ export const activeCanvaPresentation: Writable<{ designId: string; presentationN
 export const websiteAction: Writable<WebsiteAction | null> = writable(null)
 export const activeTriggerFunction: Writable<string> = writable("")
 export const guideActive: Writable<boolean> = writable(false)
+// somun (16/12): a abertura da primeira vez (SomunAbertura.svelte), no lugar do "initialize" do FreeShow
+export const somunAbertura: Writable<boolean> = writable(false)
 export const runningActions: Writable<string[]> = writable([])
 // somun tela (01/12, decisão dela): a Bíblia abre na grade (livros e capítulos em quadradinhos)
 export const scriptureMode: Writable<"grid" | "list"> = writable("grid")

@@ -15,7 +15,7 @@ import { sendMain } from "../IPC/main"
 import {
     actionTags,
     actions,
-    activePopup,
+    somunAbertura,
     activeProject,
     ai,
     alertUpdates,
@@ -277,8 +277,8 @@ export function updateThemeValues(themeValues: Themes) {
 const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = {
     initialized: (v: any) => {
         if (!v) {
-            // FIRST TIME USER
-            activePopup.set("initialize")
+            // FIRST TIME USER — somun (16/12): a nossa abertura (3 telas + login + apresentação)
+            somunAbertura.set(true)
         }
     },
     activeProject: (v: any) => {

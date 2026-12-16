@@ -5,6 +5,7 @@
     import ContextMenu from "./components/context/ContextMenu.svelte"
     import Pdf from "./components/export/Pdf.svelte"
     import Guide from "./components/guide/Guide.svelte"
+    import SomunAbertura from "./components/main/SomunAbertura.svelte"
     import { getContrast } from "./components/helpers/color"
     import { getBlending } from "./components/helpers/output"
     import { checkTimers, startEventTimer, startTimer } from "./components/helpers/timerTick"
@@ -20,7 +21,7 @@
     import Toast from "./components/main/Toast.svelte"
     import ProjetoLiveAoVivo from "./components/main/ProjetoLiveAoVivo.svelte"
     import { layoutClassico } from "./utils/projetoLiveLayout"
-    import { activePage } from "./stores"
+    import { activePage, somunAbertura } from "./stores"
     import TooltipManager from "./components/main/TooltipManager.svelte"
     import QuickSearch from "./components/quicksearch/QuickSearch.svelte"
     import Center from "./components/system/Center.svelte"
@@ -102,6 +103,9 @@
             <StatusIndicator />
             <Recorder />
             <Guide />
+            {#if $somunAbertura}
+                <SomunAbertura />
+            {/if}
             <ProgressPanel />
 
             <MainLayout />

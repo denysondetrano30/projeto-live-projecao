@@ -33,7 +33,9 @@
         let elem = document.querySelector(query)
         if (!elem) {
             console.log("Could not find element for step", stepIndex)
-            stepIndex++
+            // somun: sem mais passos, a apresentação termina (antes ficava ativa e invisível)
+            if (!steps[stepIndex + 1]) guideActive.set(false)
+            else stepIndex++
             return
         }
 
@@ -81,12 +83,14 @@
             <div class="focus" style={currentStyle}>
                 <div class="text" style={currentTextStyle} class:flip>
                     <p style="font-size: 1.5em;font-weight: 600;">
-                        {#key currentStep.title}
-                            <T id={currentStep.title} />
+                        {#key currentStep.title || currentStep.titulo}
+                            {#if currentStep.titulo}{currentStep.titulo}{:else}<T id={currentStep.title || ""} />{/if}
                         {/key}
                     </p>
                     <!-- style="white-space: normal;" -->
-                    {#if currentStep.description}
+                    {#if currentStep.texto}
+                        <p>{currentStep.texto}</p>
+                    {:else if currentStep.description}
                         <p><T id={currentStep.description} /></p>
                     {/if}
                 </div>

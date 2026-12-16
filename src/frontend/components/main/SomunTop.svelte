@@ -214,12 +214,12 @@
 
 <span class="meio">
     <TopButton id="show" texto="Culto" />
-    <TopButton id="edit" disabled={editDisabled} />
-    <TopButton id="stage" />
+    <span id="somunAbaEditar" class="abaGuia"><TopButton id="edit" disabled={editDisabled} /></span>
+    <span id="somunAbaPalco" class="abaGuia"><TopButton id="stage" /></span>
 </span>
 
 <span class="direita">
-    <button class="botao" class:ativo={$activePopup === "projeto_live_transmissao"} data-title="Transmissão: o que vai para a live (horizontal e vertical){ndiOk ? '<br>NDI ok' : '<br>NDI desligado'}" on:click={() => activePopup.set("projeto_live_transmissao")}>
+    <button id="somunTransmissao" class="botao" class:ativo={$activePopup === "projeto_live_transmissao"} data-title="Transmissão: o que vai para a live (horizontal e vertical){ndiOk ? '<br>NDI ok' : '<br>NDI desligado'}" on:click={() => activePopup.set("projeto_live_transmissao")}>
         <i class="bolinha" class:ok={ndiOk} />
         Transmissão
     </button>
@@ -297,6 +297,10 @@
 </span>
 
 <style>
+    .abaGuia {
+        display: flex;
+        align-self: stretch;
+    }
     span {
         display: flex;
         align-items: center;
