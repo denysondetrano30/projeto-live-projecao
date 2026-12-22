@@ -27,6 +27,7 @@ import { activeShow } from "./../stores"
 import { hideDisplay, isOutputWindow, togglePanels, triggerFunction } from "./common"
 import { getAccess } from "./profile"
 import { triggerPopupSubmit } from "./popup"
+import { irParaEspera, sairDoAr } from "./somunCamadas"
 import { send } from "./request"
 import { save } from "./save"
 import { isTypingTarget } from "./shortcutsHelper"
@@ -347,10 +348,26 @@ let lastF2Time = 0
 
 export const previewShortcuts = {
     // presenter controller keys
-    Escape: () => {
+    Escape: (e?: any) => {
         // WIP if (allCleared) fullscreen = false
 
+        // somun tela (pedido 10): Shift+Esc = Espera
+        if (e?.shiftKey) {
+            if (!irParaEspera()) activePopup.set("somun_espera")
+            return true
+        }
         setTimeout(clearAll)
+    },
+    // somun tela (pedido 10): B = Sair do ar / Voltar (como a "tela preta" do PowerPoint)
+    b: (e?: any) => {
+        if (e?.repeat || e?.ctrlKey || e?.metaKey || e?.altKey) return false
+        sairDoAr()
+        return true
+    },
+    B: (e?: any) => {
+        if (e?.repeat || e?.ctrlKey || e?.metaKey || e?.altKey) return false
+        sairDoAr()
+        return true
     },
     ".": () => {
         if (!presentationControllersKeysDisabled()) clearAll()

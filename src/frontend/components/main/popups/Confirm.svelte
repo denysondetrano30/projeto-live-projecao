@@ -50,7 +50,9 @@
 
     <div class="pe">
         <button class="contorno" on:click={close}><T id="popup.cancel" /></button>
-        <button class="principal" on:click={confirm}>{#if acao}{acao}{:else}<T id="main.yes" />{/if}</button>
+        <button class="principal" on:click={confirm}
+            >{#if acao}{acao}{:else}<T id="main.yes" />{/if}</button
+        >
     </div>
 {/if}
 

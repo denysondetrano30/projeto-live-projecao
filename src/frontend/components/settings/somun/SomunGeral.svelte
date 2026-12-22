@@ -1,6 +1,7 @@
 <script lang="ts">
     // somun tela (30/11): a parte "Geral" das nossas Configurações — só o que o operador usa.
-    import { autoOutput, language, special, timeFormat, transitionData } from "../../../stores"
+    import { activePopup, autoOutput, language, popupData, special, timeFormat, transitionData } from "../../../stores"
+    import { DESTINOS, destinoEscolhido, escolherDestino, esperaGeral } from "../../../utils/somunCamadas"
     import { getLanguageList, setLanguage } from "../../../utils/language"
     import Title from "../../input/Title.svelte"
     import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
@@ -41,6 +42,14 @@
             return { ...a, text: texto as any }
         })
     }
+
+    // pedido 10: a tela de Espera geral e para onde o "Sair do ar" vai
+    $: espera = esperaGeral($special)
+    const destinos = DESTINOS.map((d) => ({ value: d.id, label: d.id === "logo" ? "Logo" : d.id === "evento" ? "Evento" : d.nome }))
+    function escolherEspera() {
+        popupData.set({ qual: "geral" })
+        activePopup.set("somun_espera")
+    }
 </script>
 
 <MaterialDropdown label="settings.language" value={$language} options={getLanguageList()} on:change={(e) => setLanguage(e.detail)} flags />
@@ -52,3 +61,33 @@
 <MaterialToggleSwitch label="No fim da música, a seta passa para o próximo item" title="Sem precisar clicar no roteiro" checked={$special.nextItemOnLastSlide !== false} defaultValue={true} on:change={(e) => updateSpecial(e.detail, "nextItemOnLastSlide", true)} />
 <MaterialToggleSwitch label="Ligar o telão ao abrir" title="O telão já começa ligado quando o tela abre" checked={$autoOutput} defaultValue={false} on:change={(e) => autoOutput.set(e.detail)} />
 <SomunEscolha titulo="Transição entre slides" opcoes={transicoes} value={transicaoAtual} dica="Transição entre slides" on:change={(e) => mudarTransicao(e.detail)} />
+
+<Title label="Espera e Sair do ar" icon="slide" />
+
+<div class="espera">
+    <span>Espera (logo da igreja)</span>
+    <button on:click={escolherEspera}>{espera ? espera.nome : "Escolher…"}</button>
+</div>
+<SomunEscolha titulo="Sair do ar vai para" opcoes={destinos} value={destinoEscolhido($special)} dica="Botão Sair do ar [B]" on:change={(e) => escolherDestino(e.detail)} />
+
+<style>
+    .espera {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 0;
+    }
+    .espera button {
+        padding: 7px 14px;
+        border-radius: 7px;
+        border: 1px solid #3a3a3a;
+        background: #232323;
+        color: #f2f2f2;
+        font: inherit;
+        cursor: pointer;
+    }
+    .espera button:hover {
+        border-color: #8c8c8c;
+    }
+</style>

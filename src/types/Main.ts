@@ -491,6 +491,7 @@ export type Popups =
     | "projeto_live_relatar"
     | "pl_show_extras"
     | "pl_sobreposicao_saidas"
+    | "somun_espera"
     | "sync_folders"
     | "node_options"
     | "ai_model_manager"

@@ -6,12 +6,13 @@
     import { onMount } from "svelte"
     import { Main } from "../../../../types/IPC/Main"
     import { requestMain } from "../../../IPC/main"
-    import { activePopup, activeTimers, outLocked, outputs, overlays, overlayTimers, playingAudio, playingMetronome, projetoLiveObs, timers } from "../../../stores"
+    import { activePopup, activeProject, activeTimers, outLocked, outputs, overlays, overlayTimers, playingAudio, playingMetronome, popupData, projetoLiveObs, special, timers } from "../../../stores"
+    import { camadasNoAr, DESTINOS, destinoEscolhido, escolherDestino, esperaAtual, foraDoAr, irParaEspera, limparCamada, sairDoAr, type Camada, type DestinoSaida } from "../../../utils/somunCamadas"
     import { temporizadorEmUso } from "../../../utils/projetoLiveContagem"
     import ProjetoLiveAoVivo from "../../main/ProjetoLiveAoVivo.svelte"
     import { getExtension, getMediaType } from "../../helpers/media"
     import { isOutCleared } from "../../helpers/output"
-    import { clearAll, clearSlide } from "../clear"
+    import { clearAll } from "../clear"
     import Audio from "../tools/Audio.svelte"
     import MediaControls from "../tools/MediaControls.svelte"
     import NextTimer from "../tools/NextTimer.svelte"
@@ -24,7 +25,6 @@
     export let backgroundOutputId = ""
     export let timer: any = null
 
-    $: slideCleared = isOutCleared("slide", $outputs)
     $: audioClearedWithoutMics = !Object.values($playingAudio).filter((a: any) => !a.isMic).length && !$playingMetronome
     $: allCleared = isOutCleared(null, $outputs) && audioClearedWithoutMics
 
@@ -46,15 +46,75 @@
     $: liveConectado = $projetoLiveObs.some((o) => o.status === "connected")
     $: temLive = liveConectado && (!!$outputs.pl_transmissao || !!$outputs.pl_transmissao_vertical)
 
-    function limparLetra() {
-        if ($outLocked) return
-        clearSlide()
+    // somun tela (pedido 10): limpar por camada, Espera e Sair do ar
+    $: camadas = camadasNoAr($outputs, $overlays)
+    const BOTOES: { id: Camada; nome: string }[] = [
+        { id: "letra", nome: "Letra" },
+        { id: "imagem", nome: "Imagem" },
+        { id: "sobreposicao", nome: "Sobreposição" },
+        { id: "fundo", nome: "Fundo" }
+    ]
+    $: espera = esperaAtual($special, $activeProject)
+
+    function abrirEspera() {
+        popupData.set({ qual: esperaAtual() && $activeProject ? "culto" : "geral" })
+        activePopup.set("somun_espera")
     }
+    function apertarEspera() {
+        if (!irParaEspera()) abrirEspera()
+    }
+
+    // segurar o "Sair do ar" (ou botão direito) mostra os 3 destinos
+    let menuSaida = false
+    let segurando: ReturnType<typeof setTimeout> | null = null
+    let abriuSegurando = false
+    function apertou() {
+        abriuSegurando = false
+        if ($foraDoAr) return
+        segurando = setTimeout(() => {
+            abriuSegurando = true
+            menuSaida = true
+        }, 600)
+    }
+    function soltou() {
+        if (segurando) clearTimeout(segurando)
+        segurando = null
+    }
+    function clicou() {
+        if (abriuSegurando) return
+        sairDoAr()
+    }
+    function irPara(d: DestinoSaida) {
+        escolherDestino(d)
+        menuSaida = false
+        sairDoAr(d)
+    }
+    $: destinoAtual = destinoEscolhido($special)
 </script>
 
 <div class="somunDireita">
+    <!-- pedido 10: emergência, sempre à vista e separado dos outros -->
+    <div class="saida">
+        <button class="sair" class:voltar={!!$foraDoAr} data-title={$foraDoAr ? "Volta o que estava no ar [B]" : "Esmaece tudo para: " + (DESTINOS.find((d) => d.id === destinoAtual)?.nome || "") + " [B] · Segurar: escolher"} on:pointerdown={apertou} on:pointerup={soltou} on:pointerleave={soltou} on:click={clicou} on:contextmenu|preventDefault={() => !$foraDoAr && (menuSaida = true)}>{$foraDoAr ? "Voltar" : "Sair do ar"}</button>
+        {#if menuSaida}
+            <div class="destinos" role="none" on:mouseleave={() => (menuSaida = false)}>
+                {#each DESTINOS as d}
+                    <button class:on={d.id === destinoAtual} on:click={() => irPara(d.id)}>{d.nome}</button>
+                {/each}
+            </div>
+        {/if}
+    </div>
+
+    <div class="camadas">
+        {#each BOTOES as b}
+            <button class:aceso={camadas[b.id].on} disabled={$outLocked || !camadas[b.id].on} on:click={() => limparCamada(b.id)}>
+                <span>{b.nome}</span>
+                <small>{camadas[b.id].on ? camadas[b.id].nome || "no ar" : "nada"}</small>
+            </button>
+        {/each}
+    </div>
     <div class="limpar">
-        <button disabled={$outLocked || slideCleared} data-title="Limpar letra [F2] · Botão direito na prévia: outros" on:click={limparLetra}>Limpar letra</button>
+        <button data-title={espera ? "Vai para: " + espera.nome + " [Shift+Esc] · Botão direito: escolher" : "Escolher a tela de espera"} disabled={$outLocked} on:click={apertarEspera} on:contextmenu|preventDefault={abrirEspera}>{espera ? "Espera" : "Espera · configurar"}</button>
         <button class="principal" disabled={$outLocked || allCleared} data-title="Limpa tudo do telão [Esc]" on:click={() => clearAll(true)}>Limpar tudo · Esc</button>
     </div>
 
@@ -110,6 +170,97 @@
     .limpar {
         display: flex;
         gap: 8px;
+    }
+    .saida {
+        position: relative;
+    }
+    .sair {
+        width: 100%;
+        height: 40px;
+        border-radius: 8px;
+        border: 1px solid #e5483b;
+        background: none;
+        color: #e5483b;
+        font-family: inherit;
+        font-size: 0.95em;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .sair:hover {
+        background: rgb(229 72 59 / 0.12);
+    }
+    .sair.voltar {
+        background: #e5483b;
+        color: #ffffff;
+    }
+    .destinos {
+        position: absolute;
+        top: 44px;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 6px;
+        background: #232323;
+        border: 1px solid #3a3a3a;
+        border-radius: 8px;
+    }
+    .destinos button {
+        text-align: left;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        background: none;
+        color: #f2f2f2;
+        font: inherit;
+        cursor: pointer;
+    }
+    .destinos button:hover {
+        background: #2a2a2a;
+    }
+    .destinos button.on {
+        border-color: #8c8c8c;
+    }
+    .camadas {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .camadas button {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding: 7px 10px;
+        border-radius: 7px;
+        border: 1px solid #2a2a2a;
+        background: #1c1c1c;
+        color: #8c8c8c;
+        font-family: inherit;
+        font-size: 0.9em;
+        cursor: pointer;
+        min-width: 0;
+    }
+    .camadas button.aceso {
+        border-color: #3a3a3a;
+        background: #232323;
+        color: #f2f2f2;
+    }
+    .camadas button.aceso:hover:not(:disabled) {
+        border-color: #8c8c8c;
+    }
+    .camadas button:disabled {
+        cursor: default;
+    }
+    .camadas small {
+        font-size: 0.75em;
+        color: #8c8c8c;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .limpar button {
         flex: 1;

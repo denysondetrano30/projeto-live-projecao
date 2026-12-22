@@ -19,6 +19,14 @@ export function porFundo(path: string, nome = "") {
         clearBackground()
         return
     }
+    porFundoSempre(path, nome)
+}
+
+// o mesmo sem o "clicar de novo tira" (Espera e Sair do ar: se já está no ar, continua)
+export function porFundoSempre(path: string, nome = "") {
+    if (!path) return
+    const ativas = getAllActiveOutputs()
+    if (ativas.every((o) => idNoAr(o.out?.background) === path)) return
 
     if (ehFundoSomun(path)) {
         const f = FUNDOS.find((x) => x.id === path)

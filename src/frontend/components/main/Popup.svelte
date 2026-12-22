@@ -70,6 +70,8 @@
                                         Relatar problema
                                     {:else if popupId === "pl_show_extras"}
                                         Música: arranjos, anotações e mais
+                                    {:else if popupId === "somun_espera"}
+                                        Espera
                                     {:else if popupId === "pl_sobreposicao_saidas"}
                                         Sobreposição por saída
                                     {:else if popupId === "audio_effect" && $popupData?.effect}
