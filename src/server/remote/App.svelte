@@ -2,7 +2,7 @@
     import Center from "../common/components/Center.svelte"
     import Error from "../common/components/Error.svelte"
     import Auth from "./components/Auth.svelte"
-    import Main from "./components/Main.svelte"
+    import SomunDeck from "./components/SomunDeck.svelte"
     import { translate } from "./util/helpers"
     import { initSocket } from "./util/socket"
     import { dictionary, errors, isConnected, password } from "./util/stores"
@@ -16,7 +16,7 @@
 <Error errors={$errors} />
 
 {#if $isConnected}
-    <Main />
+    <SomunDeck />
 {:else if $password.required}
     <Auth />
 {:else}

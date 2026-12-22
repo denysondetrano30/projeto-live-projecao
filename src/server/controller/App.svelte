@@ -1,179 +1,242 @@
 <script lang="ts">
+    // somun tela (pedido 12, 22/12): o "Deck do pastor".
+    // Celular: só o passador (slide no ar + setas grandes).
+    // Tablet deitado: à esquerda o esboço (colado no próprio tablet, guardado no tela por culto, separado dos slides);
+    // à direita relógio, tempo de pregação (desde o 1º slide da Mensagem; com o combinado), no ar + próximo e setas.
+    import { onDestroy, onMount } from "svelte"
     import { io } from "socket.io-client"
-    import Icon from "../common/components/Icon.svelte"
 
-    let socket = io()
+    const socket = io()
+    const enviar = (channel: string, data: any = null) => socket.emit("CONTROLLER", { channel, data })
 
-    console.log(socket)
-
-    let outputId: string = ""
+    let outputId = ""
+    let frame = ""
+    let proporcao = 16 / 9
+    let frameRecebido = true
+    type Slide = { texto: string; grupo: string; n?: number; total?: number }
+    let dados: { projeto: string; noAr: Slide | null; proximo: Slide | null; nome: string; mensagem: boolean } = { projeto: "", noAr: null, proximo: null, nome: "", mensagem: false }
 
     socket.on("connect", () => {
-        // id = socket.id
-        socket.emit("CONTROLLER", { channel: "GET_OUTPUT_ID" })
+        enviar("GET_OUTPUT_ID")
+        enviar("SOMUN_ESBOCO")
+    })
+    socket.on("CONTROLLER", (msg: any) => {
+        if (msg.channel === "OUTPUT_FRAME") {
+            frame = msg.data?.frame || ""
+            if (msg.data?.width && msg.data?.height) proporcao = msg.data.width / msg.data.height
+            frameRecebido = true
+        } else if (msg.channel === "GET_OUTPUT_ID") outputId = msg.data || ""
+        else if (msg.channel === "SOMUN_SLIDES" && msg.data) receberSlides(msg.data)
+        else if (msg.channel === "SOMUN_ESBOCO" && msg.data) receberEsboco(msg.data)
     })
 
-    let aspectRatio = 16 / 9
-    let thumbnailBackground: string = ""
-
-    socket.on("CONTROLLER", (msg) => {
-        if (msg.channel !== "OUTPUT_FRAME") console.log("MESSAGE:", msg)
-        switch (msg.channel) {
-            case "OUTPUT_FRAME":
-                thumbnailBackground = msg.data.frame || ""
-                if (msg.data.width && msg.data.height) aspectRatio = msg.data.width / msg.data.height
-                frameReceived = true
-                break
-            case "GET_OUTPUT_ID":
-                outputId = msg.data
-                break
-        }
+    let relogio = ""
+    let agora = Date.now()
+    const timers: any[] = []
+    onMount(() => {
+        timers.push(
+            setInterval(() => enviar("SOMUN_SLIDES"), 700),
+            setInterval(() => {
+                if (!outputId || !frameRecebido) return
+                frameRecebido = false
+                enviar("OUTPUT_FRAME", { outputId })
+                setTimeout(() => (frameRecebido = true), 4000)
+            }, 1000),
+            setInterval(tique, 1000)
+        )
+        tique()
     })
-
-    let thumbnailInterval: any = null
-    let frameReceived = true
-    $: if (draw && !thumbnailInterval) thumbnailInterval = setInterval(requestThumbnail, 800)
-    else if (thumbnailInterval) {
-        clearInterval(thumbnailInterval)
-        thumbnailInterval = null
+    onDestroy(() => timers.forEach(clearInterval))
+    function tique() {
+        agora = Date.now()
+        relogio = new Date(agora).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     }
 
-    function requestThumbnail() {
-        if (!outputId || !frameReceived) return
-        frameReceived = false
-        socket.emit("CONTROLLER", { channel: "OUTPUT_FRAME", data: { outputId } })
+    function seta(id: "next" | "previous") {
+        enviar("ACTION", { id })
+        setTimeout(() => enviar("SOMUN_SLIDES"), 150)
     }
-
-    function sendAction(id: string) {
-        socket.emit("CONTROLLER", { channel: "ACTION", data: { id } })
-
-        if (justCleared) {
-            clearTimeout(justCleared)
-            justCleared = null
-        } else if (id === "clear") {
-            justCleared = setTimeout(() => (justCleared = null), 2000)
-        }
-    }
-
-    let justCleared: any = null
-
-    let draw = false
-    let mouseDown = false
-    function mousedown() {
-        mouseDown = true
-    }
-    function mouseup() {
-        if (!mouseDown) return
-        mouseDown = false
-
-        let data: any = { offset: null }
-        if (tool === "Zoom") data.tool = null
-
-        socket.emit("CONTROLLER", {
-            channel: "FOCUS",
-            data
-        })
-    }
-
-    let padElem: HTMLElement | undefined
-    function mousemove(e: any) {
-        if (!mouseDown || !padElem) return
-
-        var elemRect = padElem.getBoundingClientRect()
-        var x = (e.pageX ?? e.targetTouches[0].pageX) - elemRect.left
-        var y = (e.pageY ?? e.targetTouches[0].pageY) - elemRect.top
-
-        let offset = { x: x / elemRect.width, y: y / elemRect.height }
-        offset = {
-            x: Math.max(0, Math.min(offset.x, 1)),
-            y: Math.max(0, Math.min(offset.y, 1))
-        }
-
-        socket.emit("CONTROLLER", {
-            channel: "FOCUS",
-            data: { offset, tool: tool.toLowerCase() }
-        })
-    }
-
-    const tools: string[] = ["Focus", "Pointer", "Zoom", "Particles", "Paint"]
-    let tool = "Focus"
-    function changeTool(e: any) {
-        tool = e.target.value
-    }
-
-    // keyboard shortcuts
-    function keydown(e: KeyboardEvent) {
-        // don't trigger shortcuts when typing in an input or textarea
+    function teclado(e: KeyboardEvent) {
         if ((e.target as HTMLElement)?.closest("textarea, input, select")) return
-
-        if (e.key === " " || e.key.startsWith("Arrow") || e.key.startsWith("Page")) e.preventDefault()
-
-        if ([" ", "ArrowRight", "PageDown"].includes(e.key)) sendAction("next")
-        else if (["ArrowLeft", "PageUp"].includes(e.key)) sendAction("previous")
-        else if (e.key === "Escape") sendAction("clear")
+        if ([" ", "ArrowRight", "PageDown", "ArrowLeft", "PageUp"].includes(e.key)) e.preventDefault()
+        if ([" ", "ArrowRight", "PageDown"].includes(e.key)) seta("next")
+        else if (["ArrowLeft", "PageUp"].includes(e.key)) seta("previous")
     }
 
-    let windowHeight: number = 0
+    $: linha = dados.noAr ? [dados.nome, dados.noAr.grupo, dados.noAr.total ? `${dados.noAr.n} de ${dados.noAr.total}` : ""].filter(Boolean).join(" · ") : ""
+
+    // ---- tempo de pregação
+    let inicio = 0
+    let combinado = Number(localStorage.getItem("somunCombinado") ?? 40)
+    let menuTempo = false
+    function chaveInicio() {
+        return "somunInicio_" + (dados.projeto || "") + "_" + new Date().toDateString()
+    }
+    function receberSlides(d: any) {
+        const mudouProjeto = d.projeto !== dados.projeto
+        dados = d
+        if (mudouProjeto) {
+            inicio = Number(localStorage.getItem(chaveInicio()) || 0)
+            enviar("SOMUN_ESBOCO")
+        }
+        if (d.mensagem && !inicio) comecar()
+    }
+    function comecar() {
+        inicio = Date.now()
+        localStorage.setItem(chaveInicio(), String(inicio))
+        menuTempo = false
+    }
+    function zerar() {
+        inicio = 0
+        localStorage.removeItem(chaveInicio())
+        menuTempo = false
+    }
+    function mudarCombinado(delta: number) {
+        combinado = Math.max(0, combinado + delta)
+        localStorage.setItem("somunCombinado", String(combinado))
+    }
+    function mmss(ms: number) {
+        const s = Math.max(0, Math.floor(ms / 1000))
+        const h = Math.floor(s / 3600)
+        const m = Math.floor((s % 3600) / 60)
+        const ss = String(s % 60).padStart(2, "0")
+        return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`
+    }
+    $: decorrido = inicio ? agora - inicio : 0
+    $: passou = !!inicio && combinado > 0 && decorrido > combinado * 60000
+
+    // ---- esboço
+    let esboco = ""
+    let marcas: number[] = []
+    let editando = false
+    let rascunho = ""
+    let letra = Number(localStorage.getItem("somunLetra") || 22)
+    function receberEsboco(d: any) {
+        if (editando) return
+        esboco = d.texto || ""
+        marcas = Array.isArray(d.marcas) ? d.marcas : []
+    }
+    $: paragrafos = esboco.split(/\n/)
+    function guardar() {
+        enviar("SOMUN_ESBOCO", { texto: esboco, marcas })
+    }
+    function editar() {
+        rascunho = esboco
+        editando = true
+    }
+    function pronto() {
+        if (rascunho !== esboco) marcas = []
+        esboco = rascunho
+        editando = false
+        guardar()
+    }
+    async function colar() {
+        try {
+            const texto = await navigator.clipboard.readText()
+            if (texto) {
+                rascunho = texto
+                editando = true
+                return
+            }
+        } catch {
+            // sem acesso à área de transferência: abre a caixa para colar à mão
+        }
+        editar()
+    }
+    function marcar(i: number) {
+        if (!paragrafos[i]?.trim()) return
+        marcas = marcas.includes(i) ? marcas.filter((m) => m !== i) : [...marcas, i]
+        guardar()
+    }
+    function tamanho(delta: number) {
+        letra = Math.min(48, Math.max(14, letra + delta))
+        localStorage.setItem("somunLetra", String(letra))
+    }
 </script>
 
-<svelte:window bind:innerHeight={windowHeight} on:keydown={keydown} on:mouseup={mouseup} on:touchend={mouseup} on:mousemove={mousemove} on:touchmove={mousemove} />
+<svelte:window on:keydown={teclado} />
 
-{#if draw}
-    <div class="draw">
-        <select name="tools" value={tool} on:change={changeTool}>
-            {#each tools as toolKey}
-                <option value={toolKey}>{toolKey}</option>
-            {/each}
-        </select>
+<div class="pastor">
+    <section class="esboco">
+        <div class="barra">
+            <span class="titulo">Esboço</span>
+            {#if editando}
+                <button class="branco" on:click={pronto}>Pronto</button>
+            {:else}
+                <button on:click={() => tamanho(-2)} aria-label="Diminuir letra">A−</button>
+                <button on:click={() => tamanho(2)} aria-label="Aumentar letra">A+</button>
+                {#if esboco}<button on:click={editar}>Editar</button>{/if}
+            {/if}
+        </div>
+        {#if editando}
+            <textarea bind:value={rascunho} style="font-size: {letra}px" placeholder="Cole o esboço aqui"></textarea>
+        {:else if esboco}
+            <div class="texto" style="font-size: {letra}px">
+                {#each paragrafos as p, i}
+                    <!-- svelte-ignore a11y-click-events-have-key-events -->
+                    <p class:marcado={marcas.includes(i)} class:vazio={!p.trim()} on:click={() => marcar(i)}>{p || " "}</p>
+                {/each}
+            </div>
+        {:else}
+            <div class="vazio-esboco">
+                <button class="branco grande" on:click={colar}>Colar esboço</button>
+            </div>
+        {/if}
+    </section>
 
-        <div bind:this={padElem} class="pad" style="aspect-ratio: {thumbnailBackground ? aspectRatio : 1};" on:mousedown={mousedown} on:touchstart={mousedown}>
-            {#if thumbnailBackground}
-                <div class="thumbnail">
-                    <!-- object-fit: {thumbnailBackground.mediaStyle?.fit || 'contain'}; -->
-                    <img src={thumbnailBackground} alt="" style="width: 100%;height: 100%;object-fit: fill;opacity: 0.5;" />
+    <section class="passador">
+        <div class="topo">
+            <div class="marca"><b>deck</b><span class="ponto">.</span><span class="app">PASTOR</span></div>
+            <div class="relogio">{relogio}</div>
+        </div>
+
+        <div class="tempo" class:passou>
+            <button class="tempo-botao" on:click={() => (menuTempo = !menuTempo)}>
+                <span class="rotulo">pregação</span>
+                <span class="valor">{inicio ? mmss(decorrido) : "—"}</span>
+                {#if combinado > 0}<span class="combinado">/ {combinado} min</span>{/if}
+            </button>
+            {#if menuTempo}
+                <div class="menu-tempo">
+                    <button on:click={comecar}>{inicio ? "Recomeçar" : "Começar agora"}</button>
+                    {#if inicio}<button on:click={zerar}>Zerar</button>{/if}
+                    <div class="combinar">
+                        <button on:click={() => mudarCombinado(-5)}>−</button>
+                        <span>{combinado ? `${combinado} min` : "sem combinado"}</span>
+                        <button on:click={() => mudarCombinado(5)}>+</button>
+                    </div>
                 </div>
             {/if}
         </div>
 
-        {#if tool === "Paint"}
-            <button on:click={() => sendAction("clear_painting")} title="Clear painting">
-                <Icon id="clear" size={2} white right />
-            </button>
-        {/if}
-    </div>
-{:else}
-    <div class="controller">
-        <button class="quart" on:click={() => sendAction("previous")}>
-            <Icon id="previous" size={4} />
-        </button>
-        <button class="quart" on:click={() => sendAction("next")}>
-            <Icon id="next" size={4} />
-        </button>
-        <!-- <button class="quart" />
-  <button class="quart" /> -->
-        <button class="center" class:red={justCleared} on:click={() => sendAction("clear")}>
-            <Icon id="clear" size={4} white />
-            <!-- <Icon id={justCleared ? "clear" : "slide"} size={4} white /> -->
-        </button>
-    </div>
-{/if}
+        <div class="telas">
+            <div class="tela">
+                <div class="rotulo noar">no ar</div>
+                <div class="mini borda-ar" style="aspect-ratio: {proporcao}">
+                    {#if frame}
+                        <img src={frame} alt="" />
+                    {:else if dados.noAr?.texto}
+                        <div class="texto-slide">{dados.noAr.texto}</div>
+                    {/if}
+                </div>
+            </div>
+            <div class="tela proximo-tela">
+                <div class="rotulo">próximo</div>
+                <div class="mini" style="aspect-ratio: {proporcao}">
+                    {#if dados.proximo}
+                        <div class="texto-slide">{dados.proximo.texto || dados.proximo.grupo || ""}</div>
+                    {/if}
+                </div>
+            </div>
+        </div>
+        <div class="linha">{linha}</div>
 
-{#if windowHeight < 300}
-    <div class="toggle-single">
-        <button on:click={() => (draw = !draw)} title="Toggle draw mode">
-            <Icon id={draw ? "pad" : "draw"} size={2} white />
-        </button>
-    </div>
-{:else}
-    <div class="toggles">
-        <button on:click={() => (draw = false)} class="noright" style={draw ? "background-color: var(--primary-darker);" : ""}>
-            <Icon id="pad" size={2.5} white={draw === true} />
-        </button>
-        <button on:click={() => (draw = true)} class="noleft" style={draw ? "" : "background-color: var(--primary-darker);"}>
-            <Icon id="draw" size={2.5} white={draw === false} />
-        </button>
-    </div>
-{/if}
+        <div class="setas">
+            <button class="seta volta" on:click={() => seta("previous")} aria-label="Anterior">‹</button>
+            <button class="seta vai" on:click={() => seta("next")} aria-label="Próximo">›</button>
+        </div>
+    </section>
+</div>
 
 <style>
     :global(*) {
@@ -181,308 +244,298 @@
         padding: 0;
         box-sizing: border-box;
         user-select: none;
-
-        outline-offset: -4px;
-        outline-color: var(--secondary);
     }
-
-    :global(html) {
-        height: 100%;
-    }
-
+    :global(html),
     :global(body) {
-        background-color: var(--primary);
-        color: var(--text);
-        /* transition: background-color 0.5s; */
+        height: 100%;
+        background: #141414;
+    }
+    .pastor {
+        --preto: #141414;
+        --painel: #1c1c1c;
+        --painel2: #232323;
+        --linha2: #3a3a3a;
+        --texto: #f2f2f2;
+        --cinza: #8c8c8c;
+        --vermelho: #e5483b;
+        position: fixed;
+        inset: 0;
+        display: flex;
+        background: var(--preto);
+        color: var(--texto);
+        font-family:
+            "Outfit",
+            -apple-system,
+            BlinkMacSystemFont,
+            "Segoe UI",
+            Roboto,
+            sans-serif;
         -webkit-tap-highlight-color: transparent;
-
-        font-family: system-ui;
-        font-size: 1.5em;
-
-        height: 100%;
-        /* width: 100vw;
-  height: 100vh; */
     }
-
-    :root {
-        --primary: #242832;
-        --primary-lighter: #2f3542;
-        --primary-darker: #191923;
-        --primary-darkest: #12121c;
-        --text: #f0f0ff;
-        --textInvert: #131313;
-        --secondary: #f0008c;
-        --secondary-opacity: rgba(240, 0, 140, 0.5);
-        --secondary-text: #f0f0ff;
-
-        --hover: rgb(255 255 255 / 0.05);
-        --focus: rgb(255 255 255 / 0.1);
-        /* --active: rgb(230 52 156 / .8); */
-
-        /* --navigation-width: 18vw; */
-        --navigation-width: 300px;
-    }
-
-    :global(svg.white) {
-        fill: var(--text) !important;
-    }
-
-    /* toggle */
-    .toggle-single {
-        position: absolute;
-        bottom: 10px;
-        left: 10px;
-        z-index: 10;
-    }
-    .toggle-single button {
-        width: 35px;
-        height: 35px;
-        padding: 5px;
-        border-radius: 5px;
-        background-color: var(--primary-darkest);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .toggles {
-        position: absolute;
-        bottom: 50px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 80vw;
-        display: flex;
-        /* gap: 10px; */
-    }
-    .toggles button,
-    select {
-        padding: 10px;
-        color: var(--text);
-        width: 100%;
-        text-transform: uppercase;
-        font-size: 0.8em;
-        border-radius: 5px;
-        display: flex;
-        justify-content: center;
-    }
-    select {
-        width: 80vw;
-        background-color: var(--primary-darkest);
-        border: none;
-        text-align: center;
-        font-weight: bold;
-    }
-
-    .toggles .noleft {
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
-    }
-    .toggles .noright {
-        border-top-right-radius: 0;
-        border-bottom-right-radius: 0;
-    }
-
-    /* pad */
-    .draw {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .pad {
-        height: 55vw;
-        /* width: 80vw; */
-        border-radius: 5px;
-        background-color: var(--primary-darkest);
-        touch-action: none;
-        align-self: center;
-
-        position: relative;
-    }
-
-    .thumbnail {
-        pointer-events: none;
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-    }
-
-    /* controller */
-    .controller {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        /* transform: translate(-50%, -50%) rotate(45deg); */
-
-        height: 80vw;
-        width: 80vw;
-        border-radius: 50%;
-        overflow: hidden;
-    }
-
-    .quart {
-        position: absolute;
-        /* height: 50%; */
-        height: 100%;
-        width: 50%;
-        /* transition: all 0.4s; */
-    }
-    .quart:nth-child(1) {
-        top: 0;
-        left: 0;
-        border-inline-end: 4px solid var(--primary);
-    }
-    .quart:nth-child(1) :global(svg) {
-        transform: translate(-40%);
-    }
-    .quart:nth-child(2) {
-        top: 0;
-        left: 50%;
-        border-inline-start: 4px solid var(--primary);
-    }
-    .quart:nth-child(2) :global(svg) {
-        transform: translate(40%);
-    }
-    /* .quart:nth-child(3) {
-    top: 50%;
-    left: 0;
-  }
-  .quart:nth-child(4) {
-    top: 50%;
-    left: 50%;
-  } */
-
-    .center {
-        height: 40%;
-        width: 40%;
-        position: absolute;
-        top: 30%;
-        inset-inline-start: 30%;
-        border-radius: 50%;
-        text-align: center;
-        border: 8px solid var(--primary);
-    }
-
     button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        border: none;
+        font-family: inherit;
+        color: var(--texto);
+        background: var(--painel2);
+        border: 1px solid var(--linha2);
+        border-radius: 10px;
         cursor: pointer;
-        padding: 5px;
-        border-radius: 5px;
-        background-color: var(--primary-darkest);
-
-        transition: background-color 0.1s;
+        touch-action: manipulation;
+        font-size: 15px;
+        padding: 8px 12px;
     }
     button:active {
-        background: var(--primary-lighter);
+        filter: brightness(1.3);
+    }
+    .branco {
+        background: #fff;
+        color: #000;
+        border-color: #fff;
+        font-weight: 600;
     }
 
-    button.red {
-        background-color: #4d0d15;
+    /* ---- celular: só o passador */
+    .esboco,
+    .tempo,
+    .proximo-tela,
+    .relogio {
+        display: none;
+    }
+    .passador {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+        min-width: 0;
+    }
+    .topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .marca {
+        font-size: 24px;
+        display: flex;
+        align-items: baseline;
+    }
+    .marca b {
+        font-weight: 800;
+    }
+    .ponto {
+        color: var(--vermelho);
+        font-weight: 800;
+    }
+    .app {
+        margin-left: 8px;
+        font-size: 11px;
+        letter-spacing: 0.15em;
+        color: var(--cinza);
+        font-weight: 600;
+    }
+    .telas {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+    .rotulo {
+        font-size: 12px;
+        color: var(--cinza);
+        margin-bottom: 4px;
+    }
+    .rotulo.noar {
+        color: var(--vermelho);
+        font-weight: 600;
+    }
+    .rotulo.noar::before {
+        content: "● ";
+    }
+    .mini {
+        width: 100%;
+        background: #000;
+        border: 1px solid var(--linha2);
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .mini.borda-ar {
+        border: 2px solid var(--vermelho);
+    }
+    .mini img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+    .texto-slide {
+        padding: 8px 12px;
+        text-align: center;
+        white-space: pre-line;
+        font-size: 15px;
+        line-height: 1.3;
+        overflow: hidden;
+        max-height: 100%;
+    }
+    .linha {
+        font-size: 14px;
+        color: #a8a8a8;
+        min-height: 1.2em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .setas {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 1.6fr;
+        gap: 10px;
+        min-height: 120px;
+    }
+    .seta {
+        font-size: 88px;
+        line-height: 1;
+        border-radius: 14px;
+    }
+    .seta.volta {
+        color: var(--cinza);
+    }
+    .seta.vai {
+        background: #fff;
+        color: #000;
+        border-color: #fff;
+        font-weight: 700;
     }
 
-    @media only screen and (min-width: 800px) {
-        .controller {
-            height: 70vh;
-            width: 70vh;
+    /* ---- tablet deitado: esboço + passador completo */
+    @media (orientation: landscape) and (min-width: 900px) {
+        .esboco {
+            display: flex;
+            flex-direction: column;
+            flex: 1.35;
+            min-width: 0;
+            border-right: 1px solid #2a2a2a;
+            padding: 14px 18px 18px;
+            gap: 10px;
         }
-    }
-    @media only screen and (min-width: 620px) {
-        .pad {
-            height: 55vh;
-            /* width: 55vh; */
+        .tempo,
+        .proximo-tela {
+            display: block;
         }
-    }
-    @media (max-height: 700px) {
-        .controller {
-            top: 45%;
-            height: 75vmin;
-            width: 75vmin;
+        .relogio {
+            display: block;
+            font-size: 34px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
         }
-        .controller :global(svg) {
-            width: 2.5rem !important;
-            height: 2.5rem !important;
-            min-width: 2.5rem !important;
+        .passador {
+            flex: 1;
+            max-width: 460px;
         }
-        .draw {
-            top: 45%;
+        .telas {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         }
-        .pad {
-            height: 40vh;
+        .texto-slide {
+            font-size: 12px;
         }
-        .toggles {
-            bottom: 20px;
-            height: 35px;
-            width: 80vw;
-        }
-        .toggles button,
-        select {
-            padding: 5px;
-            font-size: 0.7em;
-        }
-        .toggles :global(svg) {
-            height: 1.5rem;
-            width: 1.5rem !important;
-            min-width: 1.5rem !important;
+        .seta {
+            font-size: 54px;
         }
     }
 
-    /* (orientation: landscape) for wider devices */
-    @media (min-width: 600px) and (max-height: 700px) {
-        .controller {
-            height: 70vmin;
-            width: 70vmin;
-        }
-        .controller :global(svg) {
-            width: 3.5rem !important;
-            height: 3.5rem !important;
-            min-width: 3.5rem !important;
-        }
-        .pad {
-            height: 45vh;
-        }
-        .toggles {
-            width: 60vw;
-        }
+    .barra {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .titulo {
+        flex: 1;
+        font-size: 14px;
+        color: var(--cinza);
+    }
+    .texto {
+        flex: 1;
+        overflow-y: auto;
+        line-height: 1.45;
+        user-select: text;
+        padding-right: 6px;
+    }
+    .texto p {
+        padding: 2px 6px;
+        border-radius: 6px;
+        white-space: pre-wrap;
+    }
+    .texto p.vazio {
+        min-height: 0.8em;
+    }
+    .texto p.marcado {
+        background: #f2f2f2;
+        color: #141414;
+    }
+    textarea {
+        flex: 1;
+        resize: none;
+        background: var(--painel);
+        color: var(--texto);
+        border: 1px solid var(--linha2);
+        border-radius: 10px;
+        padding: 12px;
+        font-family: inherit;
+        line-height: 1.45;
+        user-select: text;
+        outline: none;
+    }
+    .vazio-esboco {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .grande {
+        font-size: 20px;
+        padding: 16px 28px;
     }
 
-    @media (max-height: 299px) {
-        .controller {
-            top: 50%;
-            height: 93vmin;
-            width: 93vmin;
-        }
-        .controller :global(svg) {
-            width: 3rem !important;
-            height: 3rem !important;
-            min-width: 3rem !important;
-        }
-        .quart:nth-child(1) {
-            border-inline-end: 3px solid var(--primary);
-        }
-        .quart:nth-child(2) {
-            border-inline-start: 3px solid var(--primary);
-        }
-        .center {
-            border: 6px solid var(--primary);
-        }
-
-        .draw {
-            top: 50%;
-        }
-        .pad {
-            height: 75vh;
-        }
+    .tempo {
+        position: relative;
+    }
+    .tempo-botao {
+        width: 100%;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        background: var(--painel);
+        padding: 10px 14px;
+        text-align: left;
+    }
+    .tempo-botao .rotulo {
+        margin: 0;
+        font-size: 13px;
+    }
+    .tempo-botao .valor {
+        font-size: 30px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .tempo-botao .combinado {
+        color: var(--cinza);
+        font-size: 15px;
+    }
+    .tempo.passou .valor {
+        color: var(--vermelho);
+    }
+    .menu-tempo {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+    }
+    .combinar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 15px;
+    }
+    .combinar button {
+        width: 40px;
     }
 </style>

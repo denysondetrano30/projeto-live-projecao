@@ -118,6 +118,10 @@ export let mixer: Writable<any> = writable(null)
 export let audioRouting: Writable<AudioRoutingConfig | null> = writable(null)
 export let audioChannelsData: Writable<{ [key: string]: AudioChannelData }> = writable({})
 
+// somun (pedido 12): estado do tela para o deck do operador, e o culto aberto no tela (sempre o atual)
+export let somunEstado: Writable<{ camadas: { [id: string]: boolean }; foraDoAr: boolean; espera: boolean }> = writable({ camadas: {}, foraDoAr: false, espera: false })
+export let somunProjeto: Writable<string> = writable("")
+
 /////
 
 export const _ = {

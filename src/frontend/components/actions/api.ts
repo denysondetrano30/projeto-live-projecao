@@ -1,3 +1,4 @@
+import { get } from "svelte/store"
 import { Main } from "../../../types/IPC/Main"
 import type { MidiValues, TransitionType } from "../../../types/Show"
 import { clearAudio } from "../../audio/audioFading"
@@ -95,6 +96,7 @@ import { oscToAPI } from "./apiOSC"
 import { emitData } from "./emitters"
 import { sendRestCommandSync } from "./rest"
 import { tocarMidia } from "../../utils/projetoLiveAcoes"
+import { camadasNoAr, esperaAtual, foraDoAr, irParaEspera, limparCamada, sairDoAr, voltarAoAr, type Camada } from "../../utils/somunCamadas"
 
 /// STEPS TO CREATE A CUSTOM API ACTION ///
 
@@ -441,7 +443,22 @@ export const API_ACTIONS = {
     get_thumbnail: (data: API_media) => getThumbnail(data),
     get_slide_thumbnail: (data: API_slide_thumbnail) => getSlideThumbnail(data),
     get_pdf_thumbnails: (data: API_media) => getPDFThumbnails(data),
-    get_cleared: () => getClearedState()
+    get_cleared: () => getClearedState(),
+
+    // somun tela (pedido 12): o deck do operador usa os mesmos botões do tela (limpar por camada, Espera, Sair do ar)
+    somun_estado: () => estadoSomun(),
+    somun_limpar_camada: (data: { camada: Camada }) => limparCamada(data.camada),
+    somun_espera: () => irParaEspera(),
+    somun_sair_do_ar: () => (get(foraDoAr) ? voltarAoAr() : sairDoAr())
+}
+
+function estadoSomun() {
+    const camadas = camadasNoAr()
+    return {
+        camadas: Object.fromEntries(Object.entries(camadas).map(([id, c]) => [id, c.on])),
+        foraDoAr: !!get(foraDoAr),
+        espera: !!esperaAtual()
+    }
 }
 
 /// RECEIVER / SENDER ///

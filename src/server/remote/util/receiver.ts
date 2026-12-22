@@ -2,7 +2,7 @@ import type { Item, Show } from "../../../types/Show"
 import { sanitizeVerseText } from "../../common/util/scripture"
 import { applyThemeColors, setError, translate } from "./helpers"
 import { send } from "./socket"
-import { _, _get, _set, _update, activeTimers, currentScriptureState, overlays, runningActions, scriptureCache, scriptures, timers } from "./stores"
+import { _, _get, _set, _update, activeTimers, currentScriptureState, overlays, runningActions, scriptureCache, scriptures, somunEstado, somunProjeto, timers } from "./stores"
 
 function sanitizeBiblePayload(bible: any) {
     if (!bible || !Array.isArray(bible.books)) return bible
@@ -125,6 +125,7 @@ export const receiver = {
     OUT_DATA: (data: any) => {
         _set("outData", data)
         send("API:get_cleared")
+        send("API:somun_estado")
     },
     FOLDERS: (data: any) => {
         if (!_get("isConnected")) return
@@ -144,6 +145,7 @@ export const receiver = {
         if (project) _set("activeProject", project)
     },
     PROJECT: (data: any) => {
+        somunProjeto.set(data || "")
         if (!_get("project") && data && _get("isConnected")) {
             _set("project", data)
 
@@ -368,6 +370,9 @@ export const receiver = {
     },
     "API:get_groups": (data: any) => {
         _update("groupsCache", data.id, data.value)
+    },
+    "API:somun_estado": (data: any) => {
+        if (data) somunEstado.set(data)
     },
     "API:get_cleared": (data: any) => {
         _set("isCleared", data)

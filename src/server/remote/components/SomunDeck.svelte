@@ -1,0 +1,514 @@
+<script lang="ts">
+    // somun tela (pedido 12, 22/12): o "Deck do operador" no celular.
+    // Em pé, de cima para baixo: topo (deck. + Sair do ar) → no ar + próximo → músicas do roteiro → grupos →
+    // setas → limpar por camada + Espera/Limpar tudo → ações. Deitado (ou tablet): as mesmas peças em duas colunas.
+    // Usa os mesmos botões do tela (pedido 10) pelas ações somun_* da API.
+    import { afterUpdate, onMount, tick } from "svelte"
+    import { GetLayout, nextSlide } from "../util/output"
+    import { send } from "../util/socket"
+    import { actions, activeShow, outData, outLayout, outShow, outSlide, projects, runningActions, shows, somunEstado, somunProjeto } from "../util/stores"
+    import Slide from "./show/Slide.svelte"
+
+    const CAMADAS = [
+        { id: "letra", nome: "Letra" },
+        { id: "imagem", nome: "Imagem" },
+        { id: "sobreposicao", nome: "Sobreposição" },
+        { id: "fundo", nome: "Fundo" }
+    ]
+
+    onMount(() => {
+        send("GET_FUNCTIONS")
+        send("API:somun_estado")
+    })
+
+    // ---- no ar / próximo
+    $: layoutNoAr = $outShow ? GetLayout($outShow, $outLayout) : []
+    $: numNoAr = $outSlide ?? -1
+    $: numProximo = layoutNoAr.length && numNoAr >= 0 ? nextSlide(layoutNoAr, numNoAr) : null
+
+    function grupoDe(show: any, layout: any[], index: number): string {
+        let i = index
+        while (i > 0 && layout[i]?.parent) i--
+        return show?.slides?.[layout[i]?.id]?.group || ""
+    }
+    $: grupoNoAr = $outShow && numNoAr >= 0 ? grupoDe($outShow, layoutNoAr, numNoAr) : ""
+    $: linhaNoAr = $outShow && numNoAr >= 0 ? [$outShow.name, grupoNoAr, `${numNoAr + 1} de ${layoutNoAr.length}`].filter(Boolean).join(" · ") : ""
+
+    // ---- músicas do roteiro (só as músicas do culto aberto no tela, na ordem)
+    $: projeto = $projects.find((p: any) => p.id === $somunProjeto) || null
+    $: nomes = Object.fromEntries(($shows || []).map((s: any) => [s.id, s.name]))
+    $: musicas = ((projeto?.shows || []) as any[]).filter((item) => (item?.type || "show") === "show" && nomes[item.id] !== undefined)
+    $: idAtual = $outShow?.id || ""
+    $: indiceAtual = musicas.findIndex((m) => m.id === idAtual)
+    $: idAberta = $activeShow?.id || ""
+
+    function abrirMusica(id: string) {
+        send("SHOW", id)
+    }
+
+    let lista: HTMLElement | undefined
+    let ultimaRolada = ""
+    afterUpdate(async () => {
+        if (!lista || ultimaRolada === idAtual) return
+        ultimaRolada = idAtual
+        await tick()
+        const el = lista.querySelector(".atual") as HTMLElement | null
+        if (el) lista.scrollTo({ top: el.offsetTop - lista.offsetTop, behavior: "smooth" })
+    })
+
+    // ---- grupos da música aberta no deck (ou da que está no ar)
+    $: showGrupos = $activeShow || $outShow
+    $: layoutGrupos = showGrupos ? GetLayout(showGrupos, showGrupos.settings?.activeLayout) : []
+    $: grupos = layoutGrupos
+        .map((ls: any, index: number) => ({ index, ls, slide: showGrupos?.slides?.[ls.id] }))
+        .filter((g: any) => !g.ls.parent && g.slide && g.slide.group !== null)
+        .map((g: any) => ({ index: g.index, nome: g.slide.group || "—", cor: g.slide.color || "" }))
+    $: mesmoNoAr = !!showGrupos && showGrupos.id === $outShow?.id
+    $: grupoAtual = mesmoNoAr && numNoAr >= 0 ? (grupos.filter((g) => g.index <= numNoAr).pop()?.index ?? -1) : -1
+
+    function irParaGrupo(index: number) {
+        if (!showGrupos) return
+        send("API:index_select_slide", { showId: showGrupos.id, layoutId: showGrupos.settings?.activeLayout, index })
+        pedirEstado()
+    }
+
+    // ---- setas
+    function seta(qual: "next_slide" | "previous_slide") {
+        send("API:" + qual)
+        send("ACTIVE_SHOW", $activeShow?.id || "")
+    }
+
+    // ---- limpar, Espera, Sair do ar
+    function pedirEstado() {
+        setTimeout(() => send("API:somun_estado"), 250)
+    }
+    function limpar(camada: string) {
+        send("API:somun_limpar_camada", { camada })
+        pedirEstado()
+    }
+    function espera() {
+        send("API:somun_espera")
+        pedirEstado()
+    }
+    function limparTudo() {
+        send("API:clear_all")
+        pedirEstado()
+    }
+    function sairOuVoltar() {
+        send("API:somun_sair_do_ar")
+        pedirEstado()
+    }
+    $: if ($outData) pedirEstado()
+
+    // ---- ações (as criadas no tela)
+    $: listaAcoes = Object.entries($actions || {})
+        .map(([id, a]: [string, any]) => ({ id, nome: a?.name || "" }))
+        .filter((a) => a.nome)
+        .sort((a, b) => a.nome.localeCompare(b.nome))
+    function rodar(id: string) {
+        send("API:run_action", { id })
+        pedirEstado()
+    }
+    let avisoAcao = false
+
+    // teclado (passador de slides ou teclado ligado ao celular)
+    function teclado(e: KeyboardEvent) {
+        if ((e.target as HTMLElement)?.closest("textarea, input, select")) return
+        if ([" ", "ArrowRight", "PageDown", "ArrowLeft", "PageUp"].includes(e.key)) e.preventDefault()
+        if ([" ", "ArrowRight", "PageDown"].includes(e.key)) seta("next_slide")
+        else if (["ArrowLeft", "PageUp"].includes(e.key)) seta("previous_slide")
+    }
+</script>
+
+<svelte:window on:keydown={teclado} />
+
+<div class="deck">
+    <div class="topo">
+        <div class="marca"><b>deck</b><span class="ponto">.</span><span class="app">TELA</span></div>
+        <button class="sair" class:fora={$somunEstado.foraDoAr} on:click={sairOuVoltar}>{$somunEstado.foraDoAr ? "Voltar" : "Sair do ar"}</button>
+    </div>
+
+    <div class="colunas">
+        <div class="col">
+            <div class="telas">
+                <div class="tela">
+                    <div class="rotulo noar">no ar</div>
+                    <div class="mini borda-ar">
+                        {#if $outShow && numNoAr >= 0}
+                            <Slide outSlide={numNoAr} preview />
+                        {/if}
+                    </div>
+                </div>
+                <div class="tela">
+                    <div class="rotulo">próximo</div>
+                    <div class="mini">
+                        {#if $outShow && numProximo !== null}
+                            <Slide outSlide={numProximo} preview />
+                        {/if}
+                    </div>
+                </div>
+            </div>
+            <div class="linha">{linhaNoAr}</div>
+
+            {#if musicas.length}
+                <div class="secao">Músicas do roteiro</div>
+                <div class="musicas" bind:this={lista}>
+                    {#each musicas as m, i}
+                        <button class="musica" class:atual={m.id === idAtual} class:aberta={m.id === idAberta && m.id !== idAtual} class:tocada={indiceAtual > -1 && i < indiceAtual} on:click={() => abrirMusica(m.id)}>
+                            <span class="nome">{nomes[m.id] || ""}</span>
+                            {#if m.id === idAtual}
+                                <span class="info">{i + 1} de {musicas.length}</span>
+                            {:else if indiceAtual > -1 && i < indiceAtual}
+                                <span class="info">tocada</span>
+                            {/if}
+                        </button>
+                    {/each}
+                </div>
+            {/if}
+
+            {#if grupos.length}
+                <div class="grupos">
+                    {#each grupos as g}
+                        <button class="grupo" class:atual={g.index === grupoAtual} style={g.cor ? `--cor: ${g.cor}` : ""} on:click={() => irParaGrupo(g.index)}>{g.nome}</button>
+                    {/each}
+                </div>
+            {/if}
+
+            <div class="setas">
+                <button class="seta volta" on:click={() => seta("previous_slide")} aria-label="Anterior">‹</button>
+                <button class="seta vai" on:click={() => seta("next_slide")} aria-label="Próximo">›</button>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="secao">Limpar</div>
+            <div class="camadas">
+                {#each CAMADAS as c}
+                    <button class="camada" class:on={$somunEstado.camadas?.[c.id]} disabled={!$somunEstado.camadas?.[c.id]} on:click={() => limpar(c.id)}>{c.nome}</button>
+                {/each}
+            </div>
+            <div class="dupla">
+                <button class="cinza" disabled={!$somunEstado.espera} on:click={espera}>Espera</button>
+                <button class="branco" on:click={limparTudo}>Limpar tudo</button>
+            </div>
+
+            <div class="secao">Ações</div>
+            <div class="acoes">
+                {#each listaAcoes as a}
+                    <button class="acao" class:rodando={$runningActions?.includes(a.id)} on:click={() => rodar(a.id)}>{a.nome}</button>
+                {/each}
+                <button class="acao mais" on:click={() => (avisoAcao = !avisoAcao)}>+ ação</button>
+            </div>
+            {#if avisoAcao}
+                <div class="aviso">Crie a ação no tela.</div>
+            {/if}
+        </div>
+    </div>
+</div>
+
+<style>
+    .deck {
+        --preto: #141414;
+        --painel: #1c1c1c;
+        --painel2: #232323;
+        --linha: #2a2a2a;
+        --linha2: #3a3a3a;
+        --texto: #f2f2f2;
+        --cinza: #8c8c8c;
+        --vermelho: #e5483b;
+        position: fixed;
+        inset: 0;
+        overflow-y: auto;
+        background: var(--preto);
+        color: var(--texto);
+        font-family:
+            "Outfit",
+            -apple-system,
+            BlinkMacSystemFont,
+            "Segoe UI",
+            Roboto,
+            sans-serif;
+        padding: 12px 14px calc(18px + env(safe-area-inset-bottom));
+        -webkit-tap-highlight-color: transparent;
+    }
+    button {
+        font-family: inherit;
+        color: var(--texto);
+        background: var(--painel2);
+        border: 1px solid var(--linha2);
+        border-radius: 10px;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    button:active {
+        filter: brightness(1.3);
+    }
+    button:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+
+    .topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+    }
+    .marca {
+        font-size: 1.5em;
+        display: flex;
+        align-items: baseline;
+    }
+    .marca b {
+        font-weight: 800;
+    }
+    .ponto {
+        color: var(--vermelho);
+        font-weight: 800;
+    }
+    .app {
+        margin-left: 8px;
+        font-size: 0.45em;
+        letter-spacing: 0.15em;
+        color: var(--cinza);
+        font-weight: 600;
+    }
+    .sair {
+        background: transparent;
+        border: 2px solid var(--vermelho);
+        color: var(--vermelho);
+        font-weight: 700;
+        padding: 9px 16px;
+        font-size: 1em;
+    }
+    .sair.fora {
+        background: var(--vermelho);
+        color: #fff;
+    }
+
+    .colunas {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .telas {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+    }
+    .tela {
+        min-width: 0;
+    }
+    .rotulo {
+        font-size: 0.75em;
+        color: var(--cinza);
+        margin-bottom: 4px;
+    }
+    .rotulo.noar {
+        color: var(--vermelho);
+        font-weight: 600;
+    }
+    .rotulo.noar::before {
+        content: "● ";
+    }
+    .mini {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: #000;
+        border: 1px solid var(--linha2);
+        border-radius: 6px;
+        overflow: hidden;
+        display: flex;
+    }
+    .mini.borda-ar {
+        border: 2px solid var(--vermelho);
+    }
+    .mini :global(.main) {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+    .linha {
+        font-size: 0.85em;
+        color: #a8a8a8;
+        min-height: 1.2em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .secao {
+        font-size: 0.75em;
+        color: var(--cinza);
+        margin-top: 4px;
+    }
+    .musicas {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 140px;
+        overflow-y: auto;
+    }
+    .musica {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        text-align: left;
+        padding: 10px 12px;
+        min-height: 44px;
+        font-size: 0.95em;
+        background: var(--painel);
+        border-color: var(--linha);
+        border-left: 3px solid transparent;
+        flex-shrink: 0;
+    }
+    .musica .nome {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .musica .info {
+        font-size: 0.8em;
+        color: var(--cinza);
+        flex-shrink: 0;
+    }
+    .musica.atual {
+        border-left-color: var(--vermelho);
+        background: var(--painel2);
+        font-weight: 600;
+    }
+    .musica.aberta {
+        border-left-color: #fff;
+    }
+    .musica.tocada {
+        opacity: 0.45;
+    }
+
+    .grupos {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+    }
+    .grupo {
+        flex-shrink: 0;
+        padding: 10px 14px;
+        min-height: 44px;
+        font-size: 0.9em;
+        border-bottom: 3px solid var(--cor, var(--linha2));
+    }
+    .grupo.atual {
+        background: #fff;
+        color: #000;
+        font-weight: 700;
+    }
+
+    .setas {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr;
+        gap: 8px;
+    }
+    .seta {
+        height: 84px;
+        font-size: 2.6em;
+        line-height: 1;
+    }
+    .seta.volta {
+        color: var(--cinza);
+    }
+    .seta.vai {
+        background: #fff;
+        color: #000;
+        border-color: #fff;
+        font-weight: 700;
+    }
+
+    .camadas {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+    }
+    .camada {
+        padding: 12px 2px;
+        min-height: 48px;
+        font-size: 0.78em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        letter-spacing: -0.01em;
+    }
+    .camada.on {
+        border-color: var(--vermelho);
+        color: #fff;
+    }
+    .camada.on:disabled {
+        opacity: 1;
+    }
+    .dupla {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+    .dupla button {
+        min-height: 52px;
+        font-size: 1em;
+        font-weight: 600;
+    }
+    .branco {
+        background: #fff;
+        color: #000;
+        border-color: #fff;
+    }
+
+    .acoes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+    }
+    .acao {
+        min-height: 56px;
+        padding: 8px 6px;
+        font-size: 0.85em;
+        line-height: 1.15;
+    }
+    .acao.rodando {
+        border-color: var(--vermelho);
+    }
+    .acao.mais {
+        background: transparent;
+        border-style: dashed;
+        color: var(--cinza);
+    }
+    .aviso {
+        font-size: 0.85em;
+        color: var(--cinza);
+    }
+
+    /* deitado ou tablet: duas colunas */
+    @media (orientation: landscape) and (min-width: 600px) {
+        .colunas {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+        .musicas {
+            max-height: 100px;
+        }
+        .musica {
+            min-height: 40px;
+            padding: 8px 12px;
+        }
+        .seta {
+            height: 64px;
+        }
+    }
+</style>
