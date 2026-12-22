@@ -4,15 +4,61 @@ import type { LyricSearchResult } from "../../types/Main"
 
 const lyricsSearchCache: Map<string, LyricSearchResult[]> = new Map()
 export class LyricSearch {
+    // somun tela (pedido 11, 22/12): uma caixa só, aceitando título OU trecho da letra.
+    // Antes esperava TODAS as fontes (Genius/Ultimate Guitar sem limite de tempo): uma lenta segurava a lista
+    // inteira, e o Letras (que acha título e trecho) vinha por último. Agora cada fonte tem 8 s, os resultados
+    // iguais se juntam (o "ONE Sounds" = "ONE-Sounds") e a lista vem ordenada pelo que combina com o digitado.
     static search = async (artist: string, title: string): Promise<LyricSearchResult[]> => {
-        const cacheKey = artist + title
+        const query = [title, artist].filter(Boolean).join(" ").trim()
+        const cacheKey = query.toLowerCase()
         if (lyricsSearchCache.has(cacheKey)) return lyricsSearchCache.get(cacheKey)!
 
-        const results = await Promise.all([LyricSearch.searchGenius(artist, title), LyricSearch.searchUltimateGuitar(artist, title), LyricSearch.searchLetras(title), LyricSearch.searchHymnary(title)])
-        const joinedResults: LyricSearchResult[] = results.flat()
+        const buscas: Promise<LyricSearchResult[]>[] = [comLimite(LyricSearch.searchLetrasAproximado(query)), comLimite(LyricSearch.searchLrclib(query)), comLimite(LyricSearch.searchApple(query)), comLimite(LyricSearch.searchGenius(artist, title)), comLimite(LyricSearch.searchUltimateGuitar(artist, title))]
+        if (pareceIngles(query)) buscas.push(comLimite(LyricSearch.searchHymnary(title)))
+        const results = (await Promise.all(buscas)).flat()
 
-        lyricsSearchCache.set(cacheKey, joinedResults)
+        // junta os iguais: mesmo nome e artista parecido ("ONE Sounds" = "ONE-Sounds", "X & Y" = "X");
+        // fica a primeira fonte da lista. Depois ordena.
+        const trecho = palavras(query).length >= 5
+        const lista: (LyricSearchResult & { pontos: number })[] = []
+        const posicao: { [fonte: string]: number } = {}
+        results.forEach((r) => {
+            if (!r?.title) return
+            const n = (posicao[r.source] = (posicao[r.source] ?? -1) + 1)
+            let pontos = pontuar(query, r) - n * 0.05
+            // por trecho, quem acha pela letra é o Letras: a ordem dele manda
+            if (trecho) pontos = r.source === "Letras" ? 3 - n * 0.1 : pontos - 1
+            const titulo = normalizar(r.title.replace(/\(.*?\)/g, ""))
+            const igual = lista.find((x) => normalizar(x.title.replace(/\(.*?\)/g, "")) === titulo && artistasParecidos(x.artist, r.artist))
+            if (!igual) lista.push({ ...r, pontos })
+            else if (pontos > igual.pontos) igual.pontos = pontos
+        })
+        const vistos = { values: () => lista }
+        const joinedResults = [...vistos.values()]
+            .sort((a, b) => b.pontos - a.pontos)
+            .slice(0, 15)
+            .map(({ pontos: _p, ...r }) => r as LyricSearchResult)
+
+        if (joinedResults.length) lyricsSearchCache.set(cacheKey, joinedResults)
         return joinedResults
+    }
+
+    // a letra da música escolhida: LRCLIB (exata e depois busca) → a própria fonte → Letras → Genius
+    static async getWithSource(song: LyricSearchResult): Promise<{ lyrics: string; source: string }> {
+        const tentativas: [string, () => Promise<string>][] = [
+            ["LRCLIB", () => LyricSearch.getLrclib(song)],
+            [song.source, () => LyricSearch.get(song)],
+            ["Letras", () => LyricSearch.getLetrasPorNome(song)],
+            ["Genius", () => LyricSearch.getGenius({ ...song, source: "Genius", key: "" })]
+        ]
+        const feitas = new Set<string>()
+        for (const [fonte, pegar] of tentativas) {
+            if (feitas.has(fonte) || fonte === "Apple") continue
+            feitas.add(fonte)
+            const lyrics = ((await comLimite(pegar(), 10000, "")) || "").trim()
+            if (lyrics) return { lyrics, source: fonte }
+        }
+        return { lyrics: "", source: song.source }
     }
 
     static get(song: LyricSearchResult) {
@@ -20,7 +66,76 @@ export class LyricSearch {
         else if (song.source === "Hymnary") return LyricSearch.getHymnary(song)
         else if (song.source === "Letras") return LyricSearch.getLetras(song)
         else if (song.source === "Ultimate Guitar") return LyricSearch.getUltimateGuitar(song)
+        else if (song.source === "LRCLIB") return LyricSearch.getLrclib(song)
         return Promise.resolve("")
+    }
+
+    // LRCLIB (letras abertas; tem muita música gospel brasileira)
+    private static searchLrclib = async (query: string) => {
+        try {
+            const response = await axios.get("https://lrclib.net/api/search", { params: { q: query }, timeout: 8000, headers: { "User-Agent": "somun tela" } })
+            const list = Array.isArray(response.data) ? response.data : []
+            return list
+                .filter((a: any) => a?.plainLyrics && !a.instrumental)
+                .slice(0, 5)
+                .map((a: any) => ({ source: "LRCLIB", key: String(a.id), artist: a.artistName || "", title: a.trackName || "", originalQuery: query }) as LyricSearchResult)
+        } catch (err) {
+            console.error(err)
+            return []
+        }
+    }
+
+    private static getLrclib = async (song: LyricSearchResult) => {
+        const headers = { "User-Agent": "somun tela" }
+        try {
+            if (song.source === "LRCLIB" && song.key) {
+                const r = await axios.get(`https://lrclib.net/api/get/${encodeURIComponent(song.key)}`, { timeout: 8000, headers })
+                if (r.data?.plainLyrics) return String(r.data.plainLyrics)
+            }
+        } catch {
+            // segue para a busca pelo nome
+        }
+        try {
+            const r = await axios.get("https://lrclib.net/api/search", { params: { track_name: song.title, artist_name: song.artist || undefined }, timeout: 8000, headers })
+            const list = Array.isArray(r.data) ? r.data : []
+            const alvo = normalizar(song.title.replace(/\(.*?\)/g, ""))
+            const achada = list.find((a: any) => a?.plainLyrics && normalizar(String(a.trackName || "").replace(/\(.*?\)/g, "")) === alvo) || list.find((a: any) => a?.plainLyrics)
+            return achada ? String(achada.plainLyrics) : ""
+        } catch (err) {
+            console.error(err)
+            return ""
+        }
+    }
+
+    // Apple (iTunes Search): acha a música pelo título; a letra vem das outras fontes
+    private static searchApple = async (query: string) => {
+        try {
+            const response = await axios.get("https://itunes.apple.com/search", { params: { term: query, entity: "song", country: "br", limit: 6 }, timeout: 8000 })
+            const list = Array.isArray(response.data?.results) ? response.data.results : []
+            return list.map((a: any) => ({ source: "Apple", key: String(a.trackId || ""), artist: a.artistName || "", title: a.trackName || "", originalQuery: query }) as LyricSearchResult)
+        } catch (err) {
+            console.error(err)
+            return []
+        }
+    }
+
+    // Letras com erro de digitação ("a esoreita de ti"): sem resultado, tenta a busca aproximada
+    private static searchLetrasAproximado = async (query: string) => {
+        const exata = await LyricSearch.searchLetras(query)
+        if (exata.length) return exata
+        const aproximada = palavras(query)
+            .map((w) => (w.length >= 4 ? `${w}~` : w))
+            .join(" ")
+        if (aproximada === normalizar(query)) return []
+        return (await LyricSearch.searchLetras(aproximada)).map((r: LyricSearchResult) => ({ ...r, originalQuery: query }))
+    }
+
+    // Letras pelo nome (quando a música veio de outra fonte)
+    private static getLetrasPorNome = async (song: LyricSearchResult) => {
+        const achadas = await LyricSearch.searchLetras(`${song.title} ${song.artist}`.trim())
+        const alvo = normalizar(song.title.replace(/\(.*?\)/g, ""))
+        const achada = achadas.find((a: LyricSearchResult) => normalizar(a.title) === alvo)
+        return achada ? LyricSearch.getLetras(achada) : ""
     }
 
     // GENIUS
@@ -150,11 +265,11 @@ export class LyricSearch {
 
     private static getLetras = async (song: LyricSearchResult) => {
         try {
-            const url = `https://www.letras.mus.br/${song.key}`
-            const response = await axios.get(url, { timeout: 10000 })
+            const url = `https://www.letras.mus.br/${song.key.replace(/\/$/, "")}/`
+            const response = await axios.get(url, { timeout: 10000, headers: LyricSearch.ugHeaders })
             const html = await response.data
             if (typeof html !== "string") return ""
-            return this.getLyricFromHtml(html, /<div class=\"lyric-original\">([\s\S]*?)<\/div>/g)
+            return this.getLyricFromHtml(html, /<div class=["']lyric-original[^"']*["'][^>]*>([\s\S]*?)<\/div>/g)
         } catch (err) {
             console.error(err)
             return ""
@@ -309,4 +424,55 @@ export class LyricSearch {
         }
         return arrData
     }
+}
+
+// ---------------------------------------------------------------- somun: ajudas da busca
+
+function comLimite<T>(p: Promise<T>, ms = 8000, vazio: any = []): Promise<T> {
+    return Promise.race([p.catch(() => vazio as T), new Promise<T>((resolve) => setTimeout(() => resolve(vazio as T), ms))])
+}
+
+// "ONE Sounds" = "ONE-Sounds"; sem acento, pontuação nem caixa
+export function normalizar(texto: string) {
+    return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim()
+}
+
+function palavras(texto: string) {
+    return normalizar(texto).split(" ").filter(Boolean)
+}
+
+// quanto o resultado combina com o digitado (0 a ~2)
+export function pontuar(query: string, r: { title: string; artist: string; source?: string }) {
+    const q = normalizar(query)
+    const t = normalizar(r.title.replace(/\(.*?\)/g, ""))
+    const a = normalizar(r.artist)
+    if (!q || !t) return 0
+    let pontos = 0
+    if (q === t || q === `${t} ${a}` || q === `${a} ${t}`) pontos += 1.5
+    else if (q.includes(t) || t.includes(q)) pontos += 1
+    const qp = palavras(query)
+    const tp = new Set([...palavras(r.title), ...palavras(r.artist)])
+    if (qp.length) pontos += qp.filter((w) => tp.has(w)).length / qp.length
+    // o Letras também acha pelo trecho da letra: o que ele devolve conta mesmo sem combinar no nome
+    if (r.source === "Letras") pontos += 0.6
+    if (r.source === "LRCLIB") pontos += 0.3
+    return pontos
+}
+
+export function artistasParecidos(a: string, b: string) {
+    const pa = palavras(a).filter((w) => w.length >= 3)
+    const pb = new Set(palavras(b).filter((w) => w.length >= 3))
+    if (!pa.length || !pb.size) return true
+    return pa.some((w) => pb.has(w))
+}
+
+const PALAVRAS_PT = ["de", "que", "eu", "tu", "meu", "teu", "minha", "tua", "nao", "senhor", "deus", "pai", "em", "com", "para", "pra", "voce", "nos", "seu", "sua", "da", "do", "e", "o", "a"]
+export function pareceIngles(query: string) {
+    if (/[áàâãéêíóôõúç]/i.test(query)) return false
+    return !palavras(query).some((w) => PALAVRAS_PT.includes(w))
 }

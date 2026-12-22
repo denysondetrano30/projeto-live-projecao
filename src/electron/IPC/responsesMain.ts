@@ -452,8 +452,9 @@ async function searchLyrics({ artist, title }: { artist: string; title: string }
 }
 
 async function getLyrics({ song }: { song: LyricSearchResult }) {
-    const lyrics = await LyricSearch.get(song)
-    return { lyrics, source: song.source, title: song.title, artist: song.artist }
+    // somun (pedido 11): a letra vem da primeira fonte que tiver (LRCLIB, a própria, Letras, Genius)
+    const { lyrics, source } = await LyricSearch.getWithSource(song)
+    return { lyrics, source, title: song.title, artist: song.artist }
 }
 
 // GET DEVICE MEDIA PERMISSION
