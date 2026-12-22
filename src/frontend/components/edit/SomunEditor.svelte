@@ -573,8 +573,6 @@
     h4 {
         font-size: 0.75em;
         font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
         color: #a8a8a8;
     }
     details {

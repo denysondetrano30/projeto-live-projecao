@@ -65,7 +65,7 @@
             {@html highlightedText}
         </div>
     </div>
-    <textarea bind:this={textareaEl} placeholder={placeholder || translateText("empty.text...")} class="edit {$$props.class}" rows={lines} style={$$props.style || ""} bind:value on:input={input} on:change={change} on:keydown on:keyup={syncScroll} on:click={syncScroll} on:scroll={syncScroll} {disabled} {autofocus} />
+    <textarea bind:this={textareaEl} placeholder={placeholder || translateText("empty.text…")} class="edit {$$props.class}" rows={lines} style={$$props.style || ""} bind:value on:input={input} on:change={change} on:keydown on:keyup={syncScroll} on:click={syncScroll} on:scroll={syncScroll} {disabled} {autofocus} />
 </div>
 
 <style>

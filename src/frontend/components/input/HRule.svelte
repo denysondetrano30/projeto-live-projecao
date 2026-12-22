@@ -17,8 +17,8 @@
         text-align: center;
 
         margin: 18px 0;
-        font-size: 0.75em;
-        text-transform: uppercase;
+        font-size: 0.8em;
+        color: #8c8c8c;
 
         font-weight: bold;
     }

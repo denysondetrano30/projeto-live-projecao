@@ -513,7 +513,7 @@
             {@const status = $rtmpStatus[currentOutput?.id || ""]?.[destination.id]}
 
             <div class="destination">
-                <div style="display: flex;align-items: center;gap: 10px;padding-bottom: 4px;text-transform: uppercase;">
+                <div style="display: flex;align-items: center;gap: 10px;padding-bottom: 4px;">
                     <span class="dot {status?.state || 'idle'}" data-title={status?.error || status?.state || "idle"}></span>
                     <div style="font-size: 0.8em; opacity: 0.5;">{extractPlatformName(destination.url) || ""}</div>
                 </div>

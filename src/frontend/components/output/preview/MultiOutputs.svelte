@@ -368,8 +368,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
     .plRotulo b {
         color: var(--text);
         font-weight: 600;
-        letter-spacing: 0.3px;
-        text-transform: uppercase;
     }
     .plRotulo span {
         color: #8c8c8c;

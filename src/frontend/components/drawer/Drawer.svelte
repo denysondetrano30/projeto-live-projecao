@@ -383,7 +383,7 @@
             class:plBusca={!$layoutClassico}
             class="search edit drawer_search"
             type="text"
-            placeholder={$layoutClassico ? translateText("main.search...", $dictionary) : "procurar música, versículo, vídeo…"}
+            placeholder={$layoutClassico ? translateText("main.search…", $dictionary) : "procurar música, versículo, vídeo…"}
             bind:value={searchValue}
             on:input={() => {
                 buscaAberta = true

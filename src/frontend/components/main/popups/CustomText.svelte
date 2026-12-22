@@ -29,4 +29,4 @@
     }
 </script>
 
-<MaterialTextarea label="edit.text" rows={5} placeholder={translateText("empty.text...")} value={text} on:change={changeValue} autofocus />
+<MaterialTextarea label="edit.text" rows={5} placeholder={translateText("empty.text…")} value={text} on:change={changeValue} autofocus />

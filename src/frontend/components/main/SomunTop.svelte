@@ -436,8 +436,6 @@
         font-size: 0.75em;
         color: #8c8c8c;
         padding: 8px 8px 4px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
     }
     .item {
         display: flex;

@@ -82,7 +82,6 @@
 
     h5 {
         color: var(--text);
-        text-transform: uppercase;
         font-size: 0.9em;
         margin-bottom: 5px;
     }

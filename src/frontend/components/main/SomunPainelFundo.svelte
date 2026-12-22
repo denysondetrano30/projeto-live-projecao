@@ -91,8 +91,6 @@
     h4 {
         margin: 0;
         font-size: 0.8em;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
         color: #a8a8a8;
     }
     .nome {

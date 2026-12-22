@@ -3,6 +3,7 @@
     import { outputs } from "../../../stores"
     import { mudarMapa } from "../mascaras/mapa"
     import { plProjetorUI, saidasDeTela } from "../mascaras/mascaras"
+    import { confirmCustom } from "../../../utils/popup"
 
     $: saida = saidasDeTela($outputs).find((s) => s.id === $plProjetorUI.outputId)
     $: mapa = saida?.o.mapa || {}
@@ -32,8 +33,9 @@
             m.regiao = { ...(m.regiao || { x: 0, y: 0, w: 1, h: 1 }), [campo]: Math.max(campo === "w" || campo === "h" ? 0.01 : 0, Math.min(1, v / 100)) }
         })
     }
-    function zerar() {
-        if (!saida || !confirm(`Tirar todo o mapeamento de "${saida.nome}"?`)) return
+    async function zerar() {
+        if (!saida) return
+        if (!(await confirmCustom("Região, fusão das bordas e cantos voltam ao padrão.", { titulo: `Zerar o mapeamento de “${saida.nome}”?`, acao: "Zerar", janela: "Zerar mapeamento" }))) return
         mudarMapa(saida.id, (m) => {
             Object.keys(m).forEach((k) => delete m[k])
         })
@@ -66,7 +68,7 @@
         </div>
         <p class="dica">Área da imagem neste projetor (100% = inteira)</p>
 
-        <button class="perigo" on:click={zerar}>Tirar mapeamento desta saída</button>
+        <button class="perigo" on:click={zerar}>Zerar mapeamento</button>
     {/if}
 </div>
 

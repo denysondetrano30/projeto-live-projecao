@@ -423,8 +423,6 @@
         left: 14px;
         top: 12px;
         font-size: 11px;
-        letter-spacing: 1px;
-        text-transform: uppercase;
         color: rgb(255 255 255 / 0.75);
     }
     .linha {

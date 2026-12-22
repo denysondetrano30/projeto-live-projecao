@@ -16,9 +16,9 @@
 
 <style>
     h3 {
-        color: var(--text);
-        text-transform: uppercase;
-        font-size: 0.9em;
+        color: #8c8c8c;
+        font-size: 0.85em;
+        font-weight: 600;
         margin-top: 20px;
         margin-bottom: 12px;
         /* margin: 20px 0; */

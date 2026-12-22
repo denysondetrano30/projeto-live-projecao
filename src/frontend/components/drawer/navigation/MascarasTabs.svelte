@@ -2,6 +2,7 @@
     // Projeto Live: lado esquerdo da aba Máscaras (saída, máscaras com nome, qual está em uso)
     import type { PLMascara } from "../../../../types/Output"
     import { outputs, styles } from "../../../stores"
+    import { confirmCustom } from "../../../utils/popup"
     import { ativarMascara, mudarSaida, novaMascara, plMascaraUI, telasDeMascara } from "../mascaras/mascaras"
 
     $: saidas = telasDeMascara($outputs, $styles)
@@ -14,8 +15,9 @@
     function editar(id: string) {
         plMascaraUI.update((u) => ({ ...u, editId: id, formaId: "" }))
     }
-    function apagar(m: PLMascara) {
-        if (!saida || !confirm(`Apagar a máscara "${m.nome}"?`)) return
+    async function apagar(m: PLMascara) {
+        if (!saida) return
+        if (!(await confirmCustom("A forma e o recorte desta máscara somem.", { titulo: `Remover “${m.nome}”?`, acao: "Remover", janela: "Remover máscara" }))) return
         mudarSaida(saida.id, (o) => {
             o.mascaras = o.mascaras.filter((k: PLMascara) => k.id !== m.id)
             if (o.mascaraAtiva === m.id) delete o.mascaraAtiva
@@ -43,7 +45,7 @@
             <div class="item" class:editando={m.id === $plMascaraUI.editId}>
                 <button class="usar" title={m.id === ativa ? "Em uso" : "Usar esta máscara agora"} on:click={() => ativarMascara(saida.id, m.id)}><span class="bola" class:acesa={m.id === ativa} /></button>
                 <button class="nome" on:click={() => editar(m.id)}>{m.nome}</button>
-                <button class="x" title="Apagar" on:click={() => apagar(m)}>×</button>
+                <button class="x" title="Remover" on:click={() => apagar(m)}>×</button>
             </div>
         {/each}
         <button class="nova" on:click={() => novaMascara(saida.id)}>+ Nova máscara</button>

@@ -131,8 +131,6 @@
     small {
         font-size: 0.72em;
         color: #8c8c8c;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
     }
     .nome {
         white-space: nowrap;

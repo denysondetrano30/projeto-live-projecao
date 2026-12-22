@@ -623,8 +623,6 @@
         margin: 18px 0 8px;
         font-size: 0.8em;
         font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
         color: #a8a8a8;
     }
     .plQuando {
@@ -646,7 +644,6 @@
 
     h3 {
         color: var(--text);
-        text-transform: uppercase;
         text-align: center;
         font-size: 0.9em;
         margin: 20px 0;

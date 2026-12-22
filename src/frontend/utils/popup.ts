@@ -228,8 +228,9 @@ export function waitForPopupData(popupId: Popups): Promise<any> {
     return promise
 }
 
-export async function confirmCustom(prompt: string) {
-    popupData.set({ prompt })
+// somun (tela 09): a confirmação no padrão — título com o nome da coisa, uma frase e Cancelar + ação
+export async function confirmCustom(prompt: string, opcoes: { titulo?: string; acao?: string; janela?: string } = {}) {
+    popupData.set({ prompt, titulo: opcoes.titulo || "", acao: opcoes.acao || "", popupTitle: opcoes.janela || "" })
     const data = await waitForPopupData("confirm")
     return !!data
 }

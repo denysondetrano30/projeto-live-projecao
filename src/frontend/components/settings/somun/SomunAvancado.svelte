@@ -74,7 +74,7 @@
 
 <Title label="Atalhos de teclado" icon="keyboard" />
 <MaterialToggleSwitch label="Números do teclado vão direto para o slide" title="1, 2, 3... levam para aquele slide" checked={$special.numberKeys} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "numberKeys")} />
-<MaterialToggleSwitch label="Primeira letra pula para a parte" title="R vai para o Refrão, V para o Verso..." checked={$special.autoLetterShortcut} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "autoLetterShortcut")} />
+<MaterialToggleSwitch label="Primeira letra pula para a parte" title="R vai para o Refrão, V para o Verso…" checked={$special.autoLetterShortcut} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "autoLetterShortcut")} />
 
 <Title label="Músicas" icon="groups" />
 <MaterialPopupButton label="Partes da música (nomes e cores)" name={groupsString} value={groupsString ? "." : ""} popupId="manage_groups" icon="groups" />

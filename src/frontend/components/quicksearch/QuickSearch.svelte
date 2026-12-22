@@ -184,7 +184,7 @@
                     </div>
                 {/if}
 
-                <TextInput value={activeCategory ? actualSearchText : searchValue} placeholder={activeCategory ? `Search in ${activeCategory}...` : translateText("main.quick_search...")} autofocus autoselect on:input={search} style={activeCategory ? "padding-left: " + (90 + activeCategory.length * 8) + "px;" : "padding-left: 47px;"} />
+                <TextInput value={activeCategory ? actualSearchText : searchValue} placeholder={activeCategory ? `Search in ${activeCategory}...` : translateText("main.quick_search…")} autofocus autoselect on:input={search} style={activeCategory ? "padding-left: " + (90 + activeCategory.length * 8) + "px;" : "padding-left: 47px;"} />
             </div>
 
             {#if showValues && actualSearchText.length}
@@ -317,7 +317,6 @@
     .category-header {
         font-size: 0.75em;
         font-weight: bold;
-        text-transform: uppercase;
         color: var(--text);
         opacity: 0.4;
         padding: 10px 10px 5px 10px;

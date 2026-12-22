@@ -100,8 +100,6 @@
     }
     .head {
         font-size: 0.75em;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
         opacity: 0.7;
         display: flex;
         align-items: center;

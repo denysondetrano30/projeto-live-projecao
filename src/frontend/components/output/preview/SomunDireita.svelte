@@ -143,8 +143,6 @@
     .titulo {
         font-size: 0.75em;
         color: #8c8c8c;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
         margin-bottom: 6px;
     }
     .previas {

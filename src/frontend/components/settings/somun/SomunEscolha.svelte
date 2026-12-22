@@ -32,8 +32,6 @@
     .titulo {
         color: #8c8c8c;
         font-size: 0.78em;
-        letter-spacing: 1px;
-        text-transform: uppercase;
         margin-bottom: 10px;
     }
     .botoes {

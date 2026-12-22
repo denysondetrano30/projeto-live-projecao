@@ -1,9 +1,7 @@
 <script lang="ts">
     import { activePopup, popupData } from "../../../stores"
     import { registerPopupSubmit } from "../../../utils/popup"
-    import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
-    import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
 
@@ -12,6 +10,8 @@
     const prompt = $popupData.prompt || ""
     const inputType = $popupData.inputType || ""
     const message = $popupData.message || ""
+    const titulo = $popupData.titulo || ""
+    const acao = $popupData.acao || ""
 
     function close() {
         popupData.set({})
@@ -40,25 +40,65 @@
         <T id="remote.submit" />
     </MaterialButton>
 {:else}
+    <!-- somun (tela 09): nome da coisa em cima, uma frase cinza, Cancelar + ação -->
+    {#if titulo}
+        <p class="titulo">{titulo}</p>
+    {/if}
     {#if prompt}
-        <p style="margin-bottom: 20px;">{@html prompt}</p>
+        <p class:frase={!!titulo} style={titulo ? "" : "margin-bottom: 20px;"}>{@html prompt}</p>
     {/if}
 
-    <InputRow style="display: flex;justify-content: center;gap: 5px;">
-        <MaterialButton style="min-width: 150px;" on:click={close}>
-            <Icon id="close" style="fill: #ff5454;" size={1.1} white />
-            <T id="main.no" />
-        </MaterialButton>
-        <MaterialButton style="min-width: 150px;" on:click={confirm}>
-            <Icon id="check" style="fill: #b7ffac;" size={1.1} white />
-            <T id="main.yes" />
-        </MaterialButton>
-    </InputRow>
+    <div class="pe">
+        <button class="contorno" on:click={close}><T id="popup.cancel" /></button>
+        <button class="principal" on:click={confirm}>{#if acao}{acao}{:else}<T id="main.yes" />{/if}</button>
+    </div>
 {/if}
 
 <style>
     p {
         white-space: initial;
+    }
+
+    .titulo {
+        font-size: 1.15em;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .frase {
+        color: #8c8c8c;
+        font-size: 0.9em;
+        margin-bottom: 20px;
+    }
+    .pe {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 12px;
+        border-top: 1px solid #2a2a2a;
+    }
+    .pe button {
+        font: inherit;
+        padding: 8px 16px;
+        border-radius: 7px;
+        cursor: pointer;
+        min-width: 110px;
+    }
+    .contorno {
+        background: none;
+        color: #f2f2f2;
+        border: 1px solid #3a3a3a;
+    }
+    .contorno:hover {
+        border-color: #8c8c8c;
+    }
+    .principal {
+        background: #ffffff;
+        color: #141414;
+        border: 1px solid #ffffff;
+        font-weight: 600;
+    }
+    .principal:hover {
+        background: #e6e6e6;
     }
 
     .message {
