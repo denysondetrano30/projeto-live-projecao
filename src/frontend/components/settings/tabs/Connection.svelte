@@ -1,7 +1,8 @@
 <script lang="ts">
     // somun tela (30/11): nas nossas Configurações, só o somun live e os acessos pela rede.
     export let somun = false
-    const nomesSomun = { remote: "Controle pelo celular", stage: "Retorno do palco pela rede", controller: "Controle simples pelo celular", output_stream: "Telão pela rede", companion: "Stream Deck / Companion" }
+    // pedido 12 do tela (21/12): só dois decks (operador e pastor) + Companion; o Remote Clicker do FreeShow some
+    const nomesSomun = { remote: "Deck do operador", stage: "Retorno do palco pela rede", controller: "Deck do pastor", output_stream: "Telão pela rede", companion: "Stream Deck / Companion" }
     import { onMount } from "svelte"
     import type { ContentProviderId } from "../../../../electron/contentProviders/base/types"
     import { Main } from "../../../../types/IPC/Main"
@@ -116,8 +117,8 @@
 
     const servers = [
         { id: "remote", name: "RemoteShow", icon: "connection", enabledByDefault: true },
-        { id: "stage", name: "StageShow", icon: "stage", enabledByDefault: true },
         { id: "controller", name: "ControlShow", icon: "connection", enabledByDefault: false },
+        { id: "stage", name: "StageShow", icon: "stage", enabledByDefault: true },
         // ...(($special.optimizedMode && $disabledServers.output_stream !== false) ? [] : [{ id: "output_stream", name: "OutputShow", icon: "stage", enabledByDefault: false }]),
         { id: "output_stream", name: "OutputShow", icon: "stage", enabledByDefault: false },
         // Bitfocus Companion (WebSocket/REST)
@@ -304,6 +305,7 @@
     </InputRow>
 {/each}
 
+{#if !somun}
 <InputRow>
     <MaterialButton
         style="flex: 1;justify-content: space-between;"
@@ -322,6 +324,7 @@
 
     <MaterialToggleSwitch label="" checked={$special.remoteController} on:change={(e) => toggleRemoteController(e.detail)} />
 </InputRow>
+{/if}
 
 {#if somun}
     <!-- sem provedores, sem o OBS separado -->

@@ -1,6 +1,6 @@
 {
     "$schema": "https://json.schemastore.org/web-manifest-combined.json",
-    "name": "tela deck",
+    "name": "deck do operador",
     "short_name": "deck.",
     "start_url": ".",
     "display": "standalone",
