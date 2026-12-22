@@ -293,20 +293,41 @@
         font-weight: 600;
     }
 
-    /* ---- celular: só o passador */
-    .esboco,
+    /* ---- celular (ela, 22/12): o esboço em cima e os controles menores embaixo, sem a prévia do Telão */
     .tempo,
     .proximo-tela,
-    .relogio {
+    .relogio,
+    .pastor .topo,
+    .pastor .telas {
         display: none;
     }
-    .passador {
-        flex: 1;
+    .pastor {
+        flex-direction: column;
+    }
+    .esboco {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+        flex: 1;
+        min-height: 0;
+        padding: 12px 14px 8px;
+        gap: 10px;
+    }
+    .passador {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
+        border-top: 1px solid #2a2a2a;
         min-width: 0;
+    }
+    .passador .setas {
+        flex: none;
+        min-height: 0;
+        height: 68px;
+    }
+    .passador .seta {
+        font-size: 44px;
     }
     .topo {
         display: flex;
@@ -408,6 +429,25 @@
 
     /* ---- tablet deitado: esboço + passador completo */
     @media (orientation: landscape) and (min-width: 900px) {
+        .pastor {
+            flex-direction: row;
+        }
+        .pastor .topo {
+            display: flex;
+        }
+        .pastor .telas {
+            display: grid;
+        }
+        .passador {
+            border-top: none;
+            gap: 12px;
+            padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+        }
+        .passador .setas {
+            flex: 1;
+            height: auto;
+            min-height: 120px;
+        }
         .esboco {
             display: flex;
             flex-direction: column;
@@ -437,7 +477,7 @@
         .texto-slide {
             font-size: 12px;
         }
-        .seta {
+        .passador .seta {
             font-size: 54px;
         }
     }
