@@ -1,12 +1,21 @@
 <script lang="ts">
     // somun tela (30/11): a parte "Geral" das nossas Configurações — só o que o operador usa.
-    import { activePopup, autoOutput, language, popupData, special, timeFormat, transitionData } from "../../../stores"
+    import { activePopup, autoOutput, language, popupData, special, splitLines, timeFormat, transitionData } from "../../../stores"
     import { DESTINOS, destinoEscolhido, escolherDestino, esperaGeral } from "../../../utils/somunCamadas"
     import { getLanguageList, setLanguage } from "../../../utils/language"
     import Title from "../../input/Title.svelte"
     import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import SomunEscolha from "./SomunEscolha.svelte"
+
+    // Letras (23/12): toda música nova (busca, Colar letra/cifra, Criar música, banco da igreja) quebra assim
+    const linhas = [
+        { value: "0", label: "Como vier" },
+        { value: "1", label: "1 linha" },
+        { value: "2", label: "2 linhas" },
+        { value: "3", label: "3 linhas" },
+        { value: "4", label: "4 linhas" }
+    ]
 
     function updateSpecial(value: any, key: string, allowEmpty = false) {
         special.update((a) => {
@@ -61,6 +70,10 @@
 <MaterialToggleSwitch label="No fim da música, a seta passa para o próximo item" title="Sem precisar clicar no roteiro" checked={$special.nextItemOnLastSlide !== false} defaultValue={true} on:change={(e) => updateSpecial(e.detail, "nextItemOnLastSlide", true)} />
 <MaterialToggleSwitch label="Ligar o telão ao abrir" title="O telão já começa ligado quando o tela abre" checked={$autoOutput} defaultValue={false} on:change={(e) => autoOutput.set(e.detail)} />
 <SomunEscolha titulo="Transição entre slides" opcoes={transicoes} value={transicaoAtual} dica="Transição entre slides" on:change={(e) => mudarTransicao(e.detail)} />
+
+<Title label="Letras" icon="text" />
+
+<SomunEscolha titulo="Linhas por slide" opcoes={linhas} value={String(Number($splitLines) || 0)} dica="Vale para as músicas novas" on:change={(e) => splitLines.set(Number(e.detail))} />
 
 <Title label="Espera e Sair do ar" icon="slide" />
 

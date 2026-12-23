@@ -10,7 +10,7 @@
     import type { LyricSearchResult } from "../../../types/Main"
     import { requestMain } from "../../IPC/main"
     import { convertText } from "../../converters/txt"
-    import { activeProject, activeShow, categories } from "../../stores"
+    import { activeProject, activeShow, categories, splitLines } from "../../stores"
     import { newToast } from "../../utils/common"
     import { plCifraShow } from "../../utils/projetoLiveCifra"
     import { history } from "../helpers/history"
@@ -81,9 +81,21 @@
             newToast("Letra não encontrada. Use Colar letra.")
             return
         }
+        // letra sem linha em branco entre as estrofes (vira um slide só): com "Como vier", quebra de 4 em 4
+        const letraFinal = semEstrofes(letra) && !Number(get(splitLines)) ? emBlocos(letra, 4) : letra
         const meta = [`Title=${musica.title}`, musica.artist ? `Artist=${musica.artist}` : ""].filter(Boolean).join("\n")
-        convertText({ name: musica.title, category: categoriaMusica(), text: `${meta}\n\n${letra}`, origin: String(r?.source || musica.source).toLowerCase() })
+        convertText({ name: musica.title, category: categoriaMusica(), text: `${meta}\n\n${letraFinal}`, origin: String(r?.source || musica.source).toLowerCase() })
         dispatch("fechar")
+    }
+
+    function semEstrofes(t: string) {
+        return !/\n\s*\n/.test(t.trim()) && t.trim().split("\n").length > 6
+    }
+    function emBlocos(t: string, n: number) {
+        const l = t.trim().split("\n")
+        const blocos: string[] = []
+        for (let i = 0; i < l.length; i += n) blocos.push(l.slice(i, i + n).join("\n"))
+        return blocos.join("\n\n")
     }
 
     function categoriaMusica() {
@@ -113,7 +125,7 @@
             newToast("Copie a letra primeiro.")
             return
         }
-        convertText({ name: nomeDigitado(conteudo), category: categoriaMusica(), text: conteudo })
+        convertText({ name: nomeDigitado(conteudo), category: categoriaMusica(), text: semEstrofes(conteudo) && !Number(get(splitLines)) ? emBlocos(conteudo, 4) : conteudo })
         dispatch("fechar")
     }
     // cifra (acordes em cima da letra): a letra vai para o telão e os acordes para o retorno de palco

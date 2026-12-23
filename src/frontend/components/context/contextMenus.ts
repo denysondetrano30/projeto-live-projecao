@@ -197,6 +197,7 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     pl_arranjos: { label: "Arranjos…", icon: "layout" },
     pl_sobreposicao_saidas: { label: "Ajustar por saída…", icon: "display_settings" }, // Projeto Live (somun tela)
     pl_anotacoes: { label: "Anotações…", icon: "notes" },
+    pl_dividir: { label: "Dividir em linhas", icon: "text" }, // somun tela (23/12): usa "Linhas por slide"
     pl_metadados: { label: "Metadados…", icon: "info" },
     pl_midia_show: { label: "Mídia da música…", icon: "media" },
     // Projeto Live (somun): os outros "limpar" saíram de vista e ficam no botão direito da prévia
@@ -380,8 +381,8 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     project_camera: ["remove"],
     project_ndi: ["remove"],
     project_folder: ["remove"], // "rename",
-    shows: ["newSlide", "selectAll", "SEPARATOR", "pl_arranjos", "pl_anotacoes", "pl_metadados", "pl_midia_show"],
-    pl_parte: ["pl_por_no_arranjo", "SEPARATOR", "pl_arranjos", "pl_anotacoes", "pl_metadados", "pl_midia_show"],
+    shows: ["newSlide", "selectAll", "SEPARATOR", "pl_dividir", "pl_arranjos", "pl_anotacoes", "pl_metadados", "pl_midia_show"],
+    pl_parte: ["pl_por_no_arranjo", "SEPARATOR", "pl_dividir", "pl_arranjos", "pl_anotacoes", "pl_metadados", "pl_midia_show"],
     // TIMER
     // timer: ["GROUP_edit", "play"], // , "reset"
     timers: ["manage_timer_tags", "timer_tag_filter"],
@@ -398,7 +399,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
 
     // SHOWS
     // , "copy", "paste"
-    slide: ["GROUP_edit", "slideGroups", "actions", "bind_to", "format", "remove_layers", "slide_transition", "disable", "SEPARATOR", "duplicate", "make_unique", "GROUP_slide_remove", "SEPARATOR", "pl_arranjos", "pl_anotacoes", "pl_metadados", "pl_midia_show"],
+    slide: ["GROUP_edit", "slideGroups", "actions", "bind_to", "format", "remove_layers", "slide_transition", "disable", "SEPARATOR", "duplicate", "make_unique", "GROUP_slide_remove", "SEPARATOR", "pl_dividir", "pl_arranjos", "pl_anotacoes", "pl_metadados", "pl_midia_show"],
     slideChild: ["GROUP_edit", "slideGroups", "actions", "bind_to", "format", "remove_layers", "slide_transition", "disable", "SEPARATOR", "duplicate", "make_unique", "GROUP_slide_remove"],
     slideFake: ["convert_to_regular"],
     slideFocus: ["editSlideText"],

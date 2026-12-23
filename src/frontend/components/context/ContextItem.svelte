@@ -39,6 +39,7 @@
         slidesOptions,
         special,
         spellcheck,
+        splitLines,
         stageShows,
         styles,
         templateCategories,
@@ -281,6 +282,10 @@
         pl_restaurar: () => (disabled = $outLocked || !$outputCache || !isOutCleared(null, $outputs)),
         pl_arranjos: () => (hide = $layoutClassico),
         pl_anotacoes: () => (hide = $layoutClassico),
+        pl_dividir: () => {
+            hide = $layoutClassico
+            menu.label = `Dividir em ${Number($splitLines) || 2} linhas`
+        },
         pl_metadados: () => (hide = $layoutClassico),
         pl_midia_show: () => (hide = $layoutClassico),
         pl_transmissao: () => {

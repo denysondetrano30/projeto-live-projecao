@@ -130,6 +130,7 @@ function abrirExtrasDaMusica(aba: string) {
 }
 import { defaultThemes } from "../settings/tabs/defaultThemes"
 import { activeProject } from "./../../stores"
+import { dividirMusica, linhasPorSlide } from "../../utils/somunDividir"
 import type { ContextMenuItem } from "./contextMenus"
 
 interface ObjData {
@@ -1738,6 +1739,7 @@ const clickActions = {
     },
     pl_arranjos: () => abrirExtrasDaMusica("arranjos"),
     pl_anotacoes: () => abrirExtrasDaMusica("anotacoes"),
+    pl_dividir: () => dividirMusica(undefined, linhasPorSlide() || 2),
     pl_metadados: () => abrirExtrasDaMusica("metadados"),
     pl_midia_show: () => abrirExtrasDaMusica("midia"),
     pl_transmissao: () => {
