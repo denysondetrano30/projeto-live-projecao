@@ -3,6 +3,7 @@
     import { onMount } from "svelte"
     import { plCultosLoad } from "../../utils/projetoLiveCultos"
     import { plMusicasStart } from "../../utils/projetoLiveMusicas"
+    import { somunAmbienteStart } from "../../utils/somunAmbiente"
     import { plLiveDiscard, plLiveDismiss, plLiveInsert, plLiveRecados, plLiveReply, plLiveStart, plLiveSugestoes } from "../../utils/projetoLiveAoVivo"
 
     const PRONTAS = ["OK", "Pronto", "Agora não"]
@@ -18,6 +19,7 @@
         await plCultosLoad()
         plLiveStart()
         plMusicasStart()
+        somunAmbienteStart()
     })
 
     function send(id: string) {
