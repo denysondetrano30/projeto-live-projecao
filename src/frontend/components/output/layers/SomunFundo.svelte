@@ -4,7 +4,9 @@
     // escolher. Os ajustes chegam pelo store `media` (media[<id>].plFundo), então mudam no telão na hora.
     import { createEventDispatcher, onDestroy, onMount } from "svelte"
     import { media } from "../../../stores"
-    import { ajustesDe, estiloDe, hexParaHsl } from "../../../utils/projetoLiveFundos"
+    import { ajustesDe, efeitoDe, estiloDe, hexParaHsl } from "../../../utils/projetoLiveFundos"
+    import { getDefaultEffects } from "../../../utils/createData"
+    import { EffectRender } from "../effects/effectRenderer"
 
     export let id: string
 
@@ -12,6 +14,37 @@
 
     $: ajustes = ajustesDe(id, $media)
     $: estilo = estiloDe(id)
+
+    // 23/12: fundos "malha" (Deep, Love, Life, Cosmic) — o efeito de fábrica com velocidade, cores, intensidade e grão
+    let cm: HTMLCanvasElement
+    let malha: EffectRender | null = null
+    const fabrica: any = getDefaultEffects()
+    $: base = fabrica[efeitoDe(id)] || null
+    $: itensMalha = base ? itensDe(base, ajustes) : []
+    $: if (malha && itensMalha.length) malha.updateItems(itensMalha as any, true)
+    function itensDe(ef: any, aj: any) {
+        return (ef.items || []).map((item: any) => {
+            const novo = { ...item, speed: (item.speed ?? 1) * ((aj.velocidade ?? 100) / 100), grain: (aj.grao ?? 0) / 100 }
+            if (!aj.original && Array.isArray(item.colors)) {
+                A = hexParaHsl(aj.cor1)
+                B = hexParaHsl(aj.cor2)
+                novo.colors = item.colors.map((cor: string, i: number) => {
+                    const l = hexParaHsl(cor).l
+                    const m = mix(i / Math.max(1, item.colors.length - 1))
+                    return hslHex(m.h, m.s, l)
+                })
+            }
+            return novo
+        })
+    }
+    function hslHex(h: number, s: number, l: number) {
+        s /= 100
+        l /= 100
+        const k = (n: number) => (n + h / 30) % 12
+        const a = s * Math.min(l, 1 - l)
+        const f = (n: number) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))))
+        return "#" + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, "0")).join("")
+    }
 
     let quadro: HTMLDivElement
     let c: HTMLCanvasElement
@@ -110,7 +143,7 @@
 
     function desenhar(agora: number) {
         pedido = requestAnimationFrame(desenhar)
-        if (!x) return
+        if (!x || base) return
         // o mesmo andar em qualquer taxa de quadros (a página de teste andava 0,006 por quadro a 60 fps)
         const dt = ultimo ? Math.min(0.1, (agora - ultimo) / 1000) : 1 / 60
         ultimo = agora
@@ -145,6 +178,11 @@
 
     let observador: ResizeObserver | null = null
     onMount(() => {
+        if (base && cm) {
+            malha = new EffectRender(cm, itensMalha as any, false)
+            dispatch("loaded")
+            return
+        }
         x = c.getContext("2d")
         medir()
         observador = new ResizeObserver(medir)
@@ -155,11 +193,16 @@
     onDestroy(() => {
         cancelAnimationFrame(pedido)
         observador?.disconnect()
+        malha?.stop()
     })
 </script>
 
 <div class="fundo" bind:this={quadro}>
-    <canvas bind:this={c} width="1280" height="720" />
+    {#if base}
+        <canvas bind:this={cm} style="background: {base.background || '#000'};filter: brightness({(ajustes.intensidade ?? 100) / 100});" />
+    {:else}
+        <canvas bind:this={c} width="1280" height="720" />
+    {/if}
 </div>
 
 <style>

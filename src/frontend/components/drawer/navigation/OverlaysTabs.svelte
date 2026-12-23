@@ -7,7 +7,6 @@
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import NavigationSections from "./NavigationSections.svelte"
-    import { EFEITOS_FUNDO } from "../../../utils/somunEfeitos"
 
     const profile = getAccess("overlays")
     $: readOnly = profile.global === "read"
@@ -22,16 +21,16 @@
     $: unarchivedOverlays = allVisibleOverlays.filter((a) => a.category === null || !$overlayCategories[a.category]?.isArchive)
     $: uncategorizedOverlaysLength = unarchivedOverlays.filter((a) => a.category === null || !$overlayCategories[a.category]).length
 
-    $: effectsLength = Object.keys($effects).filter((id) => !EFEITOS_FUNDO.includes(id)).length
+    $: effectsLength = Object.keys($effects).length
 
-    // somun tela (23/12, ela): igual a Músicas — uma lista só (Todas, Efeitos e as categorias); as soltas vão
+    // somun tela (23/12, ela): igual a Músicas — uma lista só (Todas, Efeitos só se ela criar um, e as categorias); as soltas vão
     // para Visuais (somunOrganizar.ts), sem o título "Categorias".
     let sections: any[] = []
     $: sections = [
         [
             { id: "all", label: "Todas", icon: "overlays", count: unarchivedOverlays.length, boxedIcon: true },
             { id: "unlabeled", label: "category.unlabeled", icon: "noIcon", count: uncategorizedOverlaysLength, hidden: activeSubTab !== "unlabeled" },
-            { id: "effects", label: "tabs.effects", icon: "effects", count: effectsLength, boxedIcon: true },
+            { id: "effects", label: "tabs.effects", icon: "effects", count: effectsLength, boxedIcon: true, hidden: !effectsLength && activeSubTab !== "effects" },
             ...convertToButton(unarchivedCategoriesList),
             ...(archivedCategoriesList.length ? [{ id: "SEPARATOR", label: "actions.archive_title" }, ...convertToButton(archivedCategoriesList)] : [])
         ]

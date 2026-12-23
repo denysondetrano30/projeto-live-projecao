@@ -7,7 +7,7 @@
     import { Main } from "../../../../types/IPC/Main"
     import { ToMain } from "../../../../types/IPC/ToMain"
     import { destroyMain, receiveToMain, sendMain } from "../../../IPC/main"
-    import { effects, media, outLocked, outputs, selected, special } from "../../../stores"
+    import { media, outLocked, outputs, selected, special } from "../../../stores"
     import { FUNDOS, adicionarMeusFundos, meusFundos, tirarMeuFundo } from "../../../utils/projetoLiveFundos"
     import { porFundo } from "../../../utils/projetoLiveFundosAcoes"
     import { cfgDe, editorFundo, fundosCriados, miniaturaCriado, tirarCriado } from "../../../utils/projetoLiveFundosCriados"
@@ -16,9 +16,6 @@
     import { getFirstActiveOutput } from "../../helpers/output"
     import SelectElem from "../../system/SelectElem.svelte"
     import SomunFundo from "../../output/layers/SomunFundo.svelte"
-    import Effect from "../../output/effects/Effect.svelte"
-    import { findMatchingOut, setOutput } from "../../helpers/output"
-    import { EFEITOS_FUNDO } from "../../../utils/somunEfeitos"
 
     $: bg = (getFirstActiveOutput($outputs) as any)?.out?.background
     $: noAr = bg?.plFundo || bg?.type === "somun" ? bg?.path || bg?.id || "" : ""
@@ -32,13 +29,6 @@
         if (minisCriados[f.id]?.chave === chave) return
         minisCriados = { ...minisCriados, [f.id]: { chave, url: miniaturaCriado(cfg) } }
     })
-
-    // 23/12: efeitos animados de fundo (os 8 que ela escolheu), antes em Sobreposições
-    $: efeitosFundo = EFEITOS_FUNDO.filter((id) => $effects[id]).map((id) => ({ ...$effects[id], id }))
-    function efeito(id: string) {
-        if ($outLocked) return
-        setOutput("effects", id, true)
-    }
 
     function escolher(id: string, nome: string) {
         if ($outLocked) return
@@ -101,13 +91,6 @@
             <button class="cartao" class:ativo={noAr === f.id} on:click={() => escolher(f.id, f.nome)} title={noAr === f.id ? "Tirar do telão" : "Pôr no telão"}>
                 <div class="mini"><SomunFundo id={f.id} /></div>
                 <span>{f.nome}</span>
-            </button>
-        {/each}
-
-        {#each efeitosFundo as e (e.id)}
-            <button class="cartao" class:ativo={findMatchingOut(e.id, $outputs) !== null} on:click={() => efeito(e.id)} title={findMatchingOut(e.id, $outputs) !== null ? "Tirar do telão" : "Pôr no telão"}>
-                <div class="mini"><Effect effect={e} preview /></div>
-                <span>{e.name}</span>
             </button>
         {/each}
 

@@ -12,10 +12,20 @@ import { cfgDe, ehCriado } from "./projetoLiveFundosCriados"
 
 export const PREFIXO = "somun:"
 
-export const FUNDOS = [
+// 23/12 (ela): 4 dos efeitos de fábrica viraram fundos nossos ("malha" = o mesh gradient do FreeShow, desenhado
+// pelo EffectRender), com os mesmos controles; começam nas cores originais até ela escolher cores.
+export const FUNDOS: { id: string; nome: string; estilo: string; efeito?: string }[] = [
     { id: "somun:raios", nome: "Raios", estilo: "raios" },
-    { id: "somun:nevoa", nome: "Névoa", estilo: "nevoa" }
-] as const
+    { id: "somun:nevoa", nome: "Névoa", estilo: "nevoa" },
+    { id: "somun:deep", nome: "Deep", estilo: "malha", efeito: "gradient_deep" },
+    { id: "somun:love", nome: "Love", estilo: "malha", efeito: "gradient_love" },
+    { id: "somun:life", nome: "Life", estilo: "malha", efeito: "gradient_life" },
+    { id: "somun:cosmic", nome: "Cosmic", estilo: "malha", efeito: "gradient_cosmic" }
+]
+
+export function efeitoDe(id: string) {
+    return FUNDOS.find((f) => f.id === id)?.efeito || ""
+}
 
 export const PALETAS: { nome: string; cores: [string, string] }[] = [
     { nome: "roxo + vermelho", cores: ["#4B2AA8", "#E5483B"] },
@@ -33,6 +43,7 @@ export interface AjustesFundo {
     intensidade: number // 10-160 (%)
     grao: number // 0-100
     tingir: number // 0-100, só nos vídeos/imagens
+    original?: boolean // só nos fundos "malha": true = cores originais (até mexer em cor, mistura ou paleta)
 }
 
 export const PADRAO_SOMUN: AjustesFundo = { cor1: "#4B2AA8", cor2: "#E5483B", mistura: 70, velocidade: 100, intensidade: 85, grao: 22, tingir: 0 }
@@ -54,6 +65,7 @@ export function ajustesDe(id: string, todos: any = get(media)): AjustesFundo {
         return { cor1: c.c1, cor2: c.c2, mistura: c.mix, velocidade: 100, intensidade: 100, grao: c.grao, tingir: 0, ...(todos?.[id]?.plFundo || {}) }
     }
     const padrao = ehFundoSomun(id) ? PADRAO_SOMUN : PADRAO_VIDEO
+    if (efeitoDe(id)) return { ...padrao, intensidade: 100, grao: 0, original: true, ...(todos?.[id]?.plFundo || {}) }
     return { ...padrao, ...(todos?.[id]?.plFundo || {}) }
 }
 
@@ -68,7 +80,8 @@ export function mudarAjuste(id: string, chave: keyof AjustesFundo, valor: any) {
     if (!id) return
     media.update((a) => {
         const atual = a[id] || ({} as any)
-        a[id] = { ...atual, plFundo: { ...ajustesDe(id, a), [chave]: valor } } as any
+        const original = ["cor1", "cor2", "mistura"].includes(chave) ? { original: false } : {}
+        a[id] = { ...atual, plFundo: { ...ajustesDe(id, a), [chave]: valor, ...original } } as any
         return a
     })
 }
@@ -77,7 +90,8 @@ export function mudarAjustes(id: string, valores: Partial<AjustesFundo>) {
     if (!id) return
     media.update((a) => {
         const atual = a[id] || ({} as any)
-        a[id] = { ...atual, plFundo: { ...ajustesDe(id, a), ...valores } } as any
+        const original = "cor1" in valores || "cor2" in valores || "mistura" in valores ? { original: false } : {}
+        a[id] = { ...atual, plFundo: { ...ajustesDe(id, a), ...valores, ...original } } as any
         return a
     })
 }
@@ -115,7 +129,11 @@ export function adicionarMeusFundos(caminhos: string[]) {
         const lista: MeuFundo[] = Array.isArray(a.plFundos) ? [...a.plFundos] : []
         novos.forEach((path) => {
             if (lista.some((f) => f.path === path)) return
-            const name = String(path).split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") || path
+            const name =
+                String(path)
+                    .split(/[\\/]/)
+                    .pop()
+                    ?.replace(/\.[^.]+$/, "") || path
             lista.push({ path, name })
         })
         a.plFundos = lista
@@ -138,7 +156,14 @@ export function fundoNoTelao(todas: any = get(outputs)): { id: string; nome: str
     const tipo = bg.type || ""
     // câmera, tela, NDI e afins não têm esses controles
     if (tipo && !["media", "video", "image", "somun"].includes(tipo)) return null
-    const nome = bg.name || FUNDOS.find((f) => f.id === id)?.nome || String(id).split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") || ""
+    const nome =
+        bg.name ||
+        FUNDOS.find((f) => f.id === id)?.nome ||
+        String(id)
+            .split(/[\\/]/)
+            .pop()
+            ?.replace(/\.[^.]+$/, "") ||
+        ""
     return { id, nome, tipo: ehFundoSomun(id) ? "somun" : tipo || "media" }
 }
 
