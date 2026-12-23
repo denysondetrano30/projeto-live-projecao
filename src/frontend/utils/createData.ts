@@ -133,7 +133,7 @@ function createDefaultEffects() {
     })
 }
 
-function getDefaultEffects() {
+export function getDefaultEffects() {
     const a: Record<string, Effect> = {}
 
     a.ocean = {

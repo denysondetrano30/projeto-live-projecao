@@ -2,13 +2,14 @@ import { describe, expect, it, vi } from "vitest"
 
 const h = vi.hoisted(() => ({ chamadas: [] as any[] }))
 vi.mock("../components/helpers/history", () => ({ history: (o: any) => h.chamadas.push(o), historyAwait: (_ids: string[], o: any) => h.chamadas.push(o) }))
+vi.mock("./somunEfeitos", () => ({ organizarEfeitos: () => {} }))
 vi.mock("../stores", async () => {
     const { writable: w } = await import("svelte/store")
-    return { activeShow: w(null), categories: w({}), loaded: w(true), projects: w({}), projectTemplates: w({}), shows: w({}) }
+    return { activeShow: w(null), categories: w({}), loaded: w(true), overlayCategories: w({}), overlays: w({}), projects: w({}), projectTemplates: w({}), shows: w({}) }
 })
 
-import { activeShow, categories, projects, shows } from "../stores"
-import { apagarLeiturasSoltas, moverParaCancoes } from "./somunOrganizar"
+import { activeShow, categories, overlayCategories, overlays, projects, shows } from "../stores"
+import { apagarLeiturasSoltas, moverParaCancoes, sobreposicoesParaVisuais } from "./somunOrganizar"
 
 describe("somunOrganizar", () => {
     it("move as músicas sem categoria para Canções (não mexe nas leituras)", () => {
@@ -37,5 +38,14 @@ describe("somunOrganizar", () => {
         h.chamadas.length = 0
         apagarLeiturasSoltas()
         expect(h.chamadas.length).toBe(0)
+    })
+
+    it("sobreposições soltas vão para Visuais", () => {
+        overlayCategories.set({ v1: { name: "Visuais", icon: "star" }, av: { name: "Avisos" } } as any)
+        overlays.set({ o1: { category: null }, o2: { category: "av" }, o3: { category: "sumiu" } } as any)
+        sobreposicoesParaVisuais()
+        let o: any
+        overlays.subscribe((x) => (o = x))()
+        expect([o.o1.category, o.o2.category, o.o3.category]).toEqual(["v1", "av", "v1"])
     })
 })

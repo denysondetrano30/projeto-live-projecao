@@ -5,7 +5,8 @@
 
 import { get } from "svelte/store"
 import { history, historyAwait } from "../components/helpers/history"
-import { activeShow, categories, loaded, projects, projectTemplates, shows } from "../stores"
+import { activeShow, categories, loaded, overlayCategories, overlays, projects, projectTemplates, shows } from "../stores"
+import { organizarEfeitos } from "./somunEfeitos"
 
 let ligado = false
 let timerCategoria: any = null
@@ -52,10 +53,29 @@ export function apagarLeiturasSoltas() {
     if (soltas.length) history({ id: "SHOWS", oldData: { data: soltas }, location: { page: "drawer" } })
 }
 
+// Sobreposições sem categoria vão para Visuais (cria se não tiver)
+export function sobreposicoesParaVisuais() {
+    if (!get(loaded)) return
+    const cats: any = get(overlayCategories) || {}
+    const soltas = Object.entries(get(overlays) || {}).filter(([, o]: any) => o && (!o.category || !cats[o.category]))
+    if (!soltas.length) return
+    let destino = Object.keys(cats).find((id) => !cats[id].isArchive && String(cats[id].name || "").toLowerCase() === "visuais")
+    if (!destino) {
+        destino = "visuais"
+        overlayCategories.update((a: any) => ({ ...a, visuais: { name: "Visuais", icon: "star" } }))
+    }
+    overlays.update((a: any) => {
+        soltas.forEach(([id]) => (a[id] = { ...a[id], category: destino }))
+        return a
+    })
+}
+
 export function somunOrganizarStart() {
     if (ligado) return
     ligado = true
 
+    loaded.subscribe((ok) => ok && setTimeout(organizarEfeitos, 1000))
+    overlays.subscribe(() => setTimeout(sobreposicoesParaVisuais, 1500))
     shows.subscribe(() => {
         clearTimeout(timerCategoria)
         timerCategoria = setTimeout(moverParaCancoes, 1500)

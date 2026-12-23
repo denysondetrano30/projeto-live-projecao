@@ -11,12 +11,14 @@
     import SelectElem from "../../system/SelectElem.svelte"
     import Card from "../Card.svelte"
     import EffectIcons from "./EffectIcons.svelte"
+    import { EFEITOS_FUNDO } from "../../../utils/somunEfeitos"
 
     export let searchValue = ""
 
     $: resolution = getResolution(null, { $outputs, $styles })
     let filteredEffects: any[] = []
-    $: filteredEffects = sortByName(keysToID($effects))
+    // somun (23/12): os efeitos de fundo moram na aba Fundos
+    $: filteredEffects = sortByName(keysToID($effects)).filter((a: any) => !EFEITOS_FUNDO.includes(a.id))
 
     // search
     $: if (filteredEffects || searchValue !== undefined) filterSearch()

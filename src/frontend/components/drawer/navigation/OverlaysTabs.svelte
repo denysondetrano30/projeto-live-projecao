@@ -7,6 +7,7 @@
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import NavigationSections from "./NavigationSections.svelte"
+    import { EFEITOS_FUNDO } from "../../../utils/somunEfeitos"
 
     const profile = getAccess("overlays")
     $: readOnly = profile.global === "read"
@@ -21,16 +22,19 @@
     $: unarchivedOverlays = allVisibleOverlays.filter((a) => a.category === null || !$overlayCategories[a.category]?.isArchive)
     $: uncategorizedOverlaysLength = unarchivedOverlays.filter((a) => a.category === null || !$overlayCategories[a.category]).length
 
-    $: effectsLength = Object.keys($effects).length
+    $: effectsLength = Object.keys($effects).filter((id) => !EFEITOS_FUNDO.includes(id)).length
 
+    // somun tela (23/12, ela): igual a Músicas — uma lista só (Todas, Efeitos e as categorias); as soltas vão
+    // para Visuais (somunOrganizar.ts), sem o título "Categorias".
     let sections: any[] = []
     $: sections = [
         [
-            { id: "all", label: "category.all", icon: "all", count: unarchivedOverlays.length },
-            { id: "unlabeled", label: "category.unlabeled", icon: "noIcon", count: uncategorizedOverlaysLength, hidden: !uncategorizedOverlaysLength && activeSubTab !== "unlabeled" }
-        ],
-        [{ id: "effects", label: "tabs.effects", icon: "effects", count: effectsLength }],
-        [{ id: "TITLE", label: "guide_title.categories" }, ...convertToButton(unarchivedCategoriesList), ...(archivedCategoriesList.length ? [{ id: "SEPARATOR", label: "actions.archive_title" }, ...convertToButton(archivedCategoriesList)] : [])]
+            { id: "all", label: "Todas", icon: "overlays", count: unarchivedOverlays.length, boxedIcon: true },
+            { id: "unlabeled", label: "category.unlabeled", icon: "noIcon", count: uncategorizedOverlaysLength, hidden: activeSubTab !== "unlabeled" },
+            { id: "effects", label: "tabs.effects", icon: "effects", count: effectsLength, boxedIcon: true },
+            ...convertToButton(unarchivedCategoriesList),
+            ...(archivedCategoriesList.length ? [{ id: "SEPARATOR", label: "actions.archive_title" }, ...convertToButton(archivedCategoriesList)] : [])
+        ]
     ]
 
     function convertToButton(categories: any[]) {
@@ -56,7 +60,7 @@
 </script>
 
 <NavigationSections {sections} active={activeSubTab} on:rename={updateName}>
-    <div slot="section_2" style="padding: 8px;{categoriesList.length ? 'padding-top: 12px;' : ''}">
+    <div slot="section_0" style="padding: 8px;padding-top: 12px;">
         <MaterialButton style="width: 100%;" title="new.category" variant="outlined" disabled={readOnly} on:click={newCategory} small>
             <Icon id="add" size={$labelsDisabled ? 0.9 : 1} white={$labelsDisabled} />
             {#if !$labelsDisabled}<T id="new.category" />{/if}
