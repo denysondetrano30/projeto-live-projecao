@@ -24,6 +24,11 @@ export class LyricSearch {
         const posicao: { [fonte: string]: number } = {}
         results.forEach((r) => {
             if (!r?.title) return
+            // quem só procura pelo nome (Apple, Genius, Ultimate Guitar) precisa ter alguma palavra do digitado
+            if (!["Letras", "LRCLIB"].includes(r.source)) {
+                const nomes = new Set([...palavras(r.title), ...palavras(r.artist)])
+                if (!palavras(query).some((w) => nomes.has(w))) return
+            }
             const n = (posicao[r.source] = (posicao[r.source] ?? -1) + 1)
             let pontos = pontuar(query, r) - n * 0.05
             // por trecho, quem acha pela letra é o Letras: a ordem dele manda
@@ -31,13 +36,26 @@ export class LyricSearch {
             const titulo = normalizar(r.title.replace(/\(.*?\)/g, ""))
             const igual = lista.find((x) => normalizar(x.title.replace(/\(.*?\)/g, "")) === titulo && artistasParecidos(x.artist, r.artist))
             if (!igual) lista.push({ ...r, pontos })
-            else if (pontos > igual.pontos) igual.pontos = pontos
+            else {
+                if (pontos > igual.pontos) igual.pontos = pontos
+                if (!igual.capa && r.capa) igual.capa = r.capa
+            }
         })
         const vistos = { values: () => lista }
         const joinedResults = [...vistos.values()]
             .sort((a, b) => b.pontos - a.pontos)
             .slice(0, 15)
             .map(({ pontos: _p, ...r }) => r as LyricSearchResult)
+
+        // capa (Apple) para as primeiras que vieram sem
+        await Promise.all(
+            joinedResults.slice(0, 6).map(async (r) => {
+                if (r.capa) return
+                const achada = await comLimite(LyricSearch.searchApple(`${r.title.replace(/\(.*?\)/g, "")} ${r.artist}`), 4000)
+                const capa = achada.find((a: LyricSearchResult) => normalizar(a.title.replace(/\(.*?\)/g, "")) === normalizar(r.title.replace(/\(.*?\)/g, "")))?.capa
+                if (capa) r.capa = capa
+            })
+        )
 
         if (joinedResults.length) lyricsSearchCache.set(cacheKey, joinedResults)
         return joinedResults
@@ -112,7 +130,7 @@ export class LyricSearch {
         try {
             const response = await axios.get("https://itunes.apple.com/search", { params: { term: query, entity: "song", country: "br", limit: 6 }, timeout: 8000 })
             const list = Array.isArray(response.data?.results) ? response.data.results : []
-            return list.map((a: any) => ({ source: "Apple", key: String(a.trackId || ""), artist: a.artistName || "", title: a.trackName || "", originalQuery: query }) as LyricSearchResult)
+            return list.map((a: any) => ({ source: "Apple", key: String(a.trackId || ""), artist: a.artistName || "", title: a.trackName || "", originalQuery: query, capa: a.artworkUrl100 || a.artworkUrl60 || "" }) as LyricSearchResult)
         } catch (err) {
             console.error(err)
             return []

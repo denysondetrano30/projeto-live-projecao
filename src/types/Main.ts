@@ -255,6 +255,7 @@ export type LyricSearchResult = {
     artist: string
     title: string
     originalQuery?: string
+    capa?: string // somun: capa do disco (Apple)
 }
 
 export interface DriveData {
