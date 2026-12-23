@@ -99,7 +99,7 @@
     }
 
     function categoriaMusica() {
-        return get(categories).song ? "song" : null
+        return get(categories).song ? "song" : null // sem Canções, o somunOrganizar cria e move
     }
     function nomeDigitado(conteudo: string) {
         const t = texto.trim()

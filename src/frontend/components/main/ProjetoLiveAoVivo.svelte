@@ -4,6 +4,7 @@
     import { plCultosLoad } from "../../utils/projetoLiveCultos"
     import { plMusicasStart } from "../../utils/projetoLiveMusicas"
     import { somunAmbienteStart } from "../../utils/somunAmbiente"
+    import { somunOrganizarStart } from "../../utils/somunOrganizar"
     import { plLiveDiscard, plLiveDismiss, plLiveInsert, plLiveRecados, plLiveReply, plLiveStart, plLiveSugestoes } from "../../utils/projetoLiveAoVivo"
 
     const PRONTAS = ["OK", "Pronto", "Agora não"]
@@ -20,6 +21,7 @@
         plLiveStart()
         plMusicasStart()
         somunAmbienteStart()
+        somunOrganizarStart()
     })
 
     function send(id: string) {

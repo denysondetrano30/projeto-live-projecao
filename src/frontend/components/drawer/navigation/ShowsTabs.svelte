@@ -33,16 +33,12 @@
     // $: lockedShowsLength = allVisibleShows.filter((a) => a.locked).length
     // $: songNumberShowsLength = allVisibleShows.filter((a) => a.quickAccess?.number).length
 
+    // somun tela (23/12, ela): uma lista só — Todas + as categorias. Sem "Sem etiqueta" (vai tudo para Canções,
+    // somunOrganizar.ts), sem o título "Categorias", e as leituras da Bíblia não aparecem aqui.
+    $: visiveis = unarchivedCategoriesList.filter((a) => a.id !== "scripture")
+    $: arquivadas = archivedCategoriesList.filter((a) => a.id !== "scripture")
     let sections: any[] = []
-    $: sections = [
-        [
-            { id: "all", label: "category.all", icon: "all", count: unarchivedShows.length },
-            // { id: "number", label: "meta.number", icon: "number", count: songNumberShowsLength, hidden: !songNumberShowsLength },
-            // { id: "locked", label: "output.state_locked", icon: "locked", count: lockedShowsLength, hidden: !lockedShowsLength },
-            { id: "unlabeled", label: "category.unlabeled", icon: "noIcon", count: uncategorizedShowsLength, hidden: !uncategorizedShowsLength && activeSubTab !== "unlabeled" } // , boxedIcon: true
-        ],
-        [{ id: "TITLE", label: "guide_title.categories" }, ...convertToButton(unarchivedCategoriesList), ...(archivedCategoriesList.length ? [{ id: "SEPARATOR", label: "actions.archive_title" }, ...convertToButton(archivedCategoriesList)] : [])]
-    ]
+    $: sections = [[{ id: "all", label: "Todas", icon: "shows", count: unarchivedShows.length, boxedIcon: true }, { id: "unlabeled", label: "category.unlabeled", icon: "noIcon", count: uncategorizedShowsLength, hidden: activeSubTab !== "unlabeled" }, ...convertToButton(visiveis), ...(arquivadas.length ? [{ id: "SEPARATOR", label: "actions.archive_title" }, ...convertToButton(arquivadas)] : [])]]
 
     function convertToButton(categories: any[]) {
         return sortObject(categories, "name").map((a: any) => {
@@ -70,7 +66,7 @@
 </script>
 
 <NavigationSections {sections} active={activeSubTab} on:rename={updateName}>
-    <div slot="section_1" style="padding: 8px;{categoriesList.length ? 'padding-top: 12px;' : ''}">
+    <div slot="section_0" style="padding: 8px;padding-top: 12px;">
         <MaterialButton style="width: 100%;" title="new.category" variant="outlined" disabled={readOnly} on:click={newCategory} small>
             <Icon id="add" size={$labelsDisabled ? 0.9 : 1} white={$labelsDisabled} />
             {#if !$labelsDisabled}<T id="new.category" />{/if}
