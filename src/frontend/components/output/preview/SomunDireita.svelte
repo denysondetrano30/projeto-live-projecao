@@ -54,6 +54,13 @@
         { id: "sobreposicao", nome: "Sobreposição" },
         { id: "fundo", nome: "Fundo" }
     ]
+    // pedido 10 (26/12, aprovado): fileira só com ícone + nome pequeno; aceso + bolinha com algo no ar
+    const ICONES: { [id: string]: string[] } = {
+        letra: ["M6 4h12", "M12 4v16"],
+        imagem: ["M15 8h.01", "M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z", "M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5", "M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"],
+        sobreposicao: ["M12 4l-8 4l8 4l8 -4l-8 -4", "M4 12l8 4l8 -4", "M4 16l8 4l8 -4"],
+        fundo: ["M3 20h18l-6.921 -14.612a2.3 2.3 0 0 0 -4.158 0l-6.921 14.612z", "M7.5 11l2 2.5l2.5 -2.5l2 3l2.5 -2"]
+    }
     $: espera = esperaAtual($special, $activeProject)
 
     function abrirEspera() {
@@ -107,9 +114,12 @@
 
     <div class="camadas">
         {#each BOTOES as b}
-            <button class:aceso={camadas[b.id].on} disabled={$outLocked || !camadas[b.id].on} on:click={() => limparCamada(b.id)}>
-                <span>{b.nome}</span>
-                <small>{camadas[b.id].on ? camadas[b.id].nome || "no ar" : "nada"}</small>
+            <button class:aceso={camadas[b.id].on} disabled={$outLocked || !camadas[b.id].on} data-title={camadas[b.id].on ? "Limpar: " + (camadas[b.id].nome || b.nome) : ""} on:click={() => limparCamada(b.id)}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    {#each ICONES[b.id] as d}<path {d} />{/each}
+                </svg>
+                <small>{b.nome}</small>
+                {#if camadas[b.id].on}<i class="bolinha" />{/if}
             </button>
         {/each}
     </div>
@@ -225,21 +235,23 @@
     }
     .camadas {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
     }
     .camadas button {
+        position: relative;
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
+        align-items: center;
+        justify-content: center;
         gap: 2px;
-        padding: 7px 10px;
+        height: 46px;
+        padding: 4px 2px;
         border-radius: 7px;
         border: 1px solid #2a2a2a;
         background: #1c1c1c;
-        color: #8c8c8c;
+        color: #5a5a5a;
         font-family: inherit;
-        font-size: 0.9em;
         cursor: pointer;
         min-width: 0;
     }
@@ -255,12 +267,20 @@
         cursor: default;
     }
     .camadas small {
-        font-size: 0.75em;
-        color: #8c8c8c;
+        font-size: 0.68em;
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+    .bolinha {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #e5483b;
     }
     .limpar button {
         flex: 1;

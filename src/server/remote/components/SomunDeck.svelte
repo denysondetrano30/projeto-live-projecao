@@ -15,6 +15,13 @@
         { id: "sobreposicao", nome: "Sobreposição" },
         { id: "fundo", nome: "Fundo" }
     ]
+    // pedido 10 (26/12, aprovado): ícone + nome pequeno; aceso + bolinha com algo no ar
+    const ICONES: { [id: string]: string[] } = {
+        letra: ["M6 4h12", "M12 4v16"],
+        imagem: ["M15 8h.01", "M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z", "M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5", "M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"],
+        sobreposicao: ["M12 4l-8 4l8 4l8 -4l-8 -4", "M4 12l8 4l8 -4", "M4 16l8 4l8 -4"],
+        fundo: ["M3 20h18l-6.921 -14.612a2.3 2.3 0 0 0 -4.158 0l-6.921 14.612z", "M7.5 11l2 2.5l2.5 -2.5l2 3l2.5 -2"]
+    }
 
     onMount(() => {
         send("GET_FUNCTIONS")
@@ -184,7 +191,13 @@
             <div class="secao">Limpar</div>
             <div class="camadas">
                 {#each CAMADAS as c}
-                    <button class="camada" class:on={$somunEstado.camadas?.[c.id]} disabled={!$somunEstado.camadas?.[c.id]} on:click={() => limpar(c.id)}>{c.nome}</button>
+                    <button class="camada" class:on={$somunEstado.camadas?.[c.id]} disabled={!$somunEstado.camadas?.[c.id]} title={$somunEstado.nomes?.[c.id] || ""} on:click={() => limpar(c.id)}>
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            {#each ICONES[c.id] as d}<path {d} />{/each}
+                        </svg>
+                        <small>{c.nome}</small>
+                        {#if $somunEstado.camadas?.[c.id]}<i class="bolinha" />{/if}
+                    </button>
                 {/each}
             </div>
             <div class="dupla">
@@ -438,16 +451,36 @@
         gap: 6px;
     }
     .camada {
-        padding: 12px 2px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 4px 2px;
         min-height: 48px;
-        font-size: 0.78em;
+        min-width: 0;
+        color: #5a5a5a;
+    }
+    .camada small {
+        font-size: 0.68em;
+        max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
-        letter-spacing: -0.01em;
+        white-space: nowrap;
     }
     .camada.on {
-        border-color: var(--vermelho);
+        border-color: #3a3a3a;
         color: #fff;
+    }
+    .bolinha {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--vermelho);
     }
     .camada.on:disabled {
         opacity: 1;

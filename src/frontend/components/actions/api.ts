@@ -456,6 +456,7 @@ function estadoSomun() {
     const camadas = camadasNoAr()
     return {
         camadas: Object.fromEntries(Object.entries(camadas).map(([id, c]) => [id, c.on])),
+        nomes: Object.fromEntries(Object.entries(camadas).map(([id, c]) => [id, c.on ? c.nome || "" : ""])),
         foraDoAr: !!get(foraDoAr),
         espera: !!esperaAtual()
     }
