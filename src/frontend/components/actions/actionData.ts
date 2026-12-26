@@ -39,6 +39,10 @@ export const actionData = {
     clear_next_timer: { name: "clear.nextTimer", icon: "timer", red: true, incompatible: ["restore_output", "clear_all"] },
     clear_scene: { name: "clear.scene", icon: "scene", red: true },
     clear_drawing: { name: "clear.drawing", icon: "paint", red: true },
+    // somun tela (pedido 13): limpar a imagem, ir para a Espera, sair do ar
+    pl_limpar_imagem: { name: "Limpar a imagem", icon: "image", red: true },
+    pl_espera: { name: "Ir para a Espera", icon: "time_in" },
+    pl_sair_do_ar: { name: "Sair do ar", icon: "hide", red: true },
 
     // MEDIA
     start_camera: { SECTION: "tabs.media", common: true, name: "actions.start_camera", icon: "camera", input: "camera" },

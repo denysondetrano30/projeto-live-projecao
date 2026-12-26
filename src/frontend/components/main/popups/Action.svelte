@@ -25,6 +25,7 @@
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import { layoutClassico } from "../../../utils/projetoLiveLayout"
+    import SomunAcaoBlocos from "../../actions/SomunAcaoBlocos.svelte"
 
     $: id = $popupData.id || ""
     $: mode = $popupData.mode || ""
@@ -400,12 +401,7 @@
     // os mais usados primeiro, com nomes mais claros; o resto na ordem do FreeShow
     const PL_PRIMEIRO = ["timer_end", "timer_start", "video_end", "video_start", "audio_end", "audio_start", "scripture_start", "group_start"]
     const PL_NOMES: Record<string, string> = { timer_end: "Quando o temporizador terminar", timer_start: "Quando o temporizador começar", startup: "Ao abrir a Projeção" }
-    $: plOpcoesQuando = [
-        { value: "", label: PL_SEM_GATILHO },
-        ...[...customActionActivations]
-            .sort((a, b) => (PL_PRIMEIRO.includes(a.id) ? PL_PRIMEIRO.indexOf(a.id) : 99) - (PL_PRIMEIRO.includes(b.id) ? PL_PRIMEIRO.indexOf(b.id) : 99))
-            .map((a) => ({ value: a.id, label: PL_NOMES[a.id] || plQuando(translateText(a.name)) }))
-    ]
+    $: plOpcoesQuando = [{ value: "", label: PL_SEM_GATILHO }, ...[...customActionActivations].sort((a, b) => (PL_PRIMEIRO.includes(a.id) ? PL_PRIMEIRO.indexOf(a.id) : 99) - (PL_PRIMEIRO.includes(b.id) ? PL_PRIMEIRO.indexOf(b.id) : 99)).map((a) => ({ value: a.id, label: PL_NOMES[a.id] || plQuando(translateText(a.name)) }))]
     function plMudarQuando(valor: string) {
         if (!valor) {
             updateValue("customActivation", "")
@@ -420,6 +416,9 @@
 <div style="min-width: 45vw;">
     {#if mode === "slide" || mode === "template" || mode === "overlay"}
         <CreateAction mainId={id} actionId={action.triggers?.[0] || ""} existingActions={action.triggers || []} actionValue={action.actionValues?.[action.triggers?.[0] || ""] || {}} customData={action.customData?.[action.triggers?.[0] || ""] || {}} {mode} on:change={changeAction} list />
+    {:else if !$layoutClassico}
+        <!-- somun tela (pedido 13): ação em blocos QUANDO → FAZER → DEPOIS -->
+        <SomunAcaoBlocos {id} bind:action {actionMidi} {existingShortcuts} {updateValue} {updateAction} {changeAction} />
     {:else}
         {#if actionActivationSelector}
             <MaterialButton class="popup-back" icon="back" iconSize={1.3} title="actions.back" on:click={() => (actionActivationSelector = false)} />

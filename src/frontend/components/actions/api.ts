@@ -449,7 +449,11 @@ export const API_ACTIONS = {
     somun_estado: () => estadoSomun(),
     somun_limpar_camada: (data: { camada: Camada }) => limparCamada(data.camada),
     somun_espera: () => irParaEspera(),
-    somun_sair_do_ar: () => (get(foraDoAr) ? voltarAoAr() : sairDoAr())
+    somun_sair_do_ar: () => (get(foraDoAr) ? voltarAoAr() : sairDoAr()),
+    // passos das ações (pedido 13)
+    pl_limpar_imagem: () => limparCamada("imagem"),
+    pl_espera: () => irParaEspera(),
+    pl_sair_do_ar: () => !get(foraDoAr) && sairDoAr()
 }
 
 function estadoSomun() {

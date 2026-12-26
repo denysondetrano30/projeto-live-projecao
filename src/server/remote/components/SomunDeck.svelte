@@ -109,8 +109,8 @@
 
     // ---- ações (as criadas no tela)
     $: listaAcoes = Object.entries($actions || {})
-        .map(([id, a]: [string, any]) => ({ id, nome: a?.name || "" }))
-        .filter((a) => a.nome)
+        .map(([id, a]: [string, any]) => ({ id, nome: a?.name || "", semDeck: !!a?.semDeck }))
+        .filter((a) => a.nome && !a.semDeck)
         .sort((a, b) => a.nome.localeCompare(b.nome))
     function rodar(id: string) {
         send("API:run_action", { id })
