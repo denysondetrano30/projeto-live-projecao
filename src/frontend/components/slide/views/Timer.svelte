@@ -147,7 +147,9 @@
     onDestroy(() => stopInterval())
 </script>
 
-{#if item?.timer?.viewType === "line"}
+{#if timer?.somunSome && !timer?.overflow && typeof currentTime === "number" && currentTime <= (timer.type === "counter" ? timer.end || 0 : 0)}
+    <!-- somun tela (pedido 14): "No zero: Some" -->
+{:else if item?.timer?.viewType === "line"}
     <div class="line" style="width: {percentage}%;background-color: {itemColor};" on:dblclick={openInDrawer} />
 {:else if item?.timer?.viewType === "circle"}
     <div class="circle" class:mask={item?.timer?.circleMask} style="--percentage: {percentage};--color: {itemColor};" on:dblclick={openInDrawer} />

@@ -27,6 +27,7 @@ export interface StageLayout {
         labels?: boolean
         labelColor?: string
         showLabelIfEmptySlide?: boolean
+        somunModelo?: { modelo: "letra_proximo" | "letra_grande" | "relogio_contagem" | "esboco"; tamanho: string; relogio: boolean; livre?: boolean; aplicado?: boolean } // somun tela (pedido 14)
     }
     items: {
         [key: string]: StageItem

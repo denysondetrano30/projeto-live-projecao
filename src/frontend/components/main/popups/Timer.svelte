@@ -17,6 +17,8 @@
     import MaterialNumberInput from "../../inputs/MaterialNumberInput.svelte"
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
+    import SomunEscolha from "../../settings/somun/SomunEscolha.svelte"
+    import { layoutClassico } from "../../../utils/projetoLiveLayout"
 
     let currentTimer = getSelected("timer", 0)
     let timer: Timer = {
@@ -176,6 +178,7 @@
             newTimer.warnColor = timer.warnColor || "#FF8000"
             newTimer.warnFlash = !!timer.warnFlash
         }
+        if (timer.somunSome) newTimer.somunSome = true
         if (timer.overflow) {
             newTimer.overflow = true
             newTimer.overflowColor = timer.overflowColor || "#FF4136"
@@ -221,13 +224,98 @@
         { value: "end_service", label: translateText("timer.end_service") }
     ]
 
+    // ---- somun tela (pedido 14): tela simples. "Mais opções" abre a tela completa de sempre.
+    let maisOpcoes = false
+    $: simples = !$layoutClassico && !maisOpcoes && (timer.type === "counter" || timer.type === "clock")
+    onMount(() => {
+        if ($layoutClassico || currentTimer?.id) return
+        // contagem nova já nasce como "uma duração" de 5 min, com nome
+        let nome = "Contagem"
+        let n = 1
+        while (Object.values($timers).find((a) => a.name === nome + (n > 1 ? ` ${n}` : ""))) n++
+        timer.name = nome + (n > 1 ? ` ${n}` : "")
+        chosenType = timer.type = "counter"
+    })
+    $: contar = timer.type === "clock" ? "horario" : "duracao"
+    function mudarContar(v: string) {
+        timer.type = v === "horario" ? "clock" : "counter"
+        if (timer.type === "clock" && (!timer.time || timer.time === "12:00")) {
+            // próxima hora cheia (ex.: 19:00)
+            const h = (new Date().getHours() + 1) % 24
+            timer.time = String(h).padStart(2, "0") + ":00"
+        }
+        if (timer.type === "counter") {
+            if (timer.start === undefined || timer.start <= 0) timer.start = 300
+            timer.end = 0
+        }
+    }
+    $: noZero = timer.overflow ? "continua" : timer.somunSome ? "some" : "fica"
+    function mudarNoZero(v: string) {
+        timer.overflow = v === "continua"
+        timer.somunSome = v === "some"
+    }
+    $: aviso = timer.warn ? "vermelho" : "nenhum"
+    function mudarAviso(v: string) {
+        if (v === "vermelho") {
+            timer.warn = true
+            timer.warnOffset = 60
+            timer.warnColor = "#E5483B"
+            timer.warnFlash = true
+        } else timer.warn = false
+    }
+    $: faltam = Math.ceil(timeCountdown / 60)
+
     function updatePcoPlan(e: any) {
         const [planId, serviceTypeId] = (e.detail || "").split("|")
         timer.pco = { serviceTypeId: serviceTypeId || "", planId: planId || "", countdownType: timer.pco?.countdownType || "end_on_time" }
     }
 </script>
 
-{#if (!currentTimer?.id || created) && !chosenType}
+{#if simples}
+    <div class="somunTimer">
+        <SomunEscolha
+            titulo="Contar"
+            opcoes={[
+                { value: "horario", label: "Até um horário" },
+                { value: "duracao", label: "Uma duração" }
+            ]}
+            value={contar}
+            on:change={(e) => mudarContar(e.detail)}
+        />
+        <div class="valor">
+            {#if timer.type === "clock"}
+                <input type="time" value={timer.time} on:change={updateTime} />
+                <p class="faltam">{timeCountdown > 0 ? (faltam >= 60 ? `faltam ${Math.floor(faltam / 60)} h ${faltam % 60} min` : `faltam ${faltam} min`) : "já passou"}</p>
+            {:else}
+                <div class="duracao">
+                    <MaterialNumberInput label="timer.minutes" value={timer.start === undefined ? 5 : getMinutes(timer.start)} padLength={2} max={MAX_MINUTES} on:change={(e) => (timer.start = getSeconds(timer.start || 0) + Number(e.detail) * 60)} />
+                    <span>:</span>
+                    <MaterialNumberInput label="timer.seconds" value={timer.start === undefined ? 0 : getSeconds(timer.start)} padLength={2} max={59} on:change={(e) => (timer.start = getMinutes(timer.start ?? 300) * 60 + Number(e.detail))} />
+                </div>
+            {/if}
+        </div>
+        <SomunEscolha
+            titulo="No zero"
+            opcoes={[
+                { value: "some", label: "Some" },
+                { value: "fica", label: "Fica em 0:00" },
+                { value: "continua", label: "Continua (+)" }
+            ]}
+            value={noZero}
+            on:change={(e) => mudarNoZero(e.detail)}
+        />
+        <SomunEscolha
+            titulo="Aviso"
+            opcoes={[
+                { value: "nenhum", label: "Nenhum" },
+                { value: "vermelho", label: "Fica vermelho no último minuto" }
+            ]}
+            value={aviso}
+            on:change={(e) => mudarAviso(e.detail)}
+        />
+        <button class="mais" on:click={() => (maisOpcoes = true)}>▸ Mais opções</button>
+    </div>
+{:else if (!currentTimer?.id || created) && !chosenType}
     <MaterialMultiChoice options={timerTypes} on:click={(e) => (chosenType = timer.type = e.detail)} />
 {:else}
     {#if created}
@@ -375,6 +463,58 @@
 {/if}
 
 <style>
+    .somunTimer {
+        display: flex;
+        flex-direction: column;
+        min-width: 460px;
+    }
+    .somunTimer .valor {
+        padding: 14px 0;
+        border-bottom: 1px solid #2a2a2a;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+    .somunTimer .duracao {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .somunTimer .duracao span {
+        font-size: 2.6em;
+        font-weight: 700;
+    }
+    .somunTimer .duracao :global(.textfield.numberfield),
+    .somunTimer .duracao :global(.numberfield input) {
+        width: 120px;
+        height: 84px;
+    }
+    .somunTimer .duracao :global(.numberfield input) {
+        font-size: 3em !important;
+        text-align: center;
+    }
+    .somunTimer input[type="time"] {
+        font-size: 3em;
+        text-align: center;
+    }
+    .faltam {
+        color: #8c8c8c;
+        font-size: 0.85em;
+    }
+    .mais {
+        align-self: flex-start;
+        margin-top: 12px;
+        border: none;
+        background: none;
+        color: #a8a8a8;
+        font-family: inherit;
+        cursor: pointer;
+        padding: 4px 0;
+    }
+    .mais:hover {
+        color: #f2f2f2;
+    }
     .timerbox {
         display: flex;
         flex-direction: column;

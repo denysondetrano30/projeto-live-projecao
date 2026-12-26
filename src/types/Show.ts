@@ -234,6 +234,7 @@ export interface Timer {
     overflow?: boolean
     overflowColor?: string
     overflowFlash?: boolean
+    somunSome?: boolean // somun tela (pedido 14): "No zero: Some" — o relógio some quando chega a zero
 
     tags?: string[]
 

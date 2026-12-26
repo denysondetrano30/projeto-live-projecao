@@ -20,6 +20,8 @@
     import Snaplines from "../system/Snaplines.svelte"
     import { getSlideTextItems, stageItemToItem, updateStageShow } from "./stage"
     import Stagebox from "./Stagebox.svelte"
+    import SomunPalcoModelos from "./SomunPalcoModelos.svelte"
+    import { layoutClassico } from "../../utils/projetoLiveLayout"
 
     export let outputId = ""
     export let stageId = ""
@@ -89,6 +91,17 @@
     let timeout: NodeJS.Timeout | null = null
 
     $: stageLayoutId = stageId || $activeStage.id
+    // somun tela (pedido 14): palco novo ou feito por modelo abre a escolha de modelos
+    $: somunModelo = $stageShows[stageLayoutId || ""]?.settings?.somunModelo
+    $: mostrarModelos = edit && !preview && !$layoutClassico && !!stageLayoutId && !readOnly && (somunModelo ? !somunModelo.livre : !Object.keys($stageShows[stageLayoutId || ""]?.items || {}).length)
+    function voltarModelos() {
+        stageShows.update((a) => {
+            const s: any = a[stageLayoutId || ""]?.settings
+            if (!s) return a
+            s.somunModelo = { ...(s.somunModelo || { modelo: "letra_proximo", tamanho: "A", relogio: true, aplicado: false }), livre: false }
+            return a
+        })
+    }
     $: layout = $stageShows[stageLayoutId || ""] || {}
 
     // RESOLUTION
@@ -144,55 +157,62 @@
     }
 </script>
 
-<div class="stageArea">
-    <div class="parent" class:noOverflow={zoom >= 1} bind:this={scrollElem} bind:offsetWidth={width} bind:offsetHeight={height}>
-        {#if stageLayoutId}
-            {#if edit && !readOnly}
-                <DropArea id="edit" file>
+{#if mostrarModelos && stageLayoutId}
+    <SomunPalcoModelos stageId={stageLayoutId} />
+{:else}
+    <div class="stageArea">
+        <div class="parent" class:noOverflow={zoom >= 1} bind:this={scrollElem} bind:offsetWidth={width} bind:offsetHeight={height}>
+            {#if stageLayoutId}
+                {#if edit && !readOnly}
+                    <DropArea id="edit" file>
+                        <Zoomed background={backgroundColor} style={getStyleResolution(resolution, width, height, "fit", { zoom })} {resolution} id={stageOutputId} bind:ratio isStage disableStyle hideOverflow={!edit} center>
+                            <Snaplines bind:lines bind:newStyles bind:mouse {ratio} {active} isStage />
+                            {#key stageLayoutId}
+                                {#each stageItems as item, index (item.id)}
+                                    {#if (item.type || item.enabled !== false) && (edit || checkVisibility(index, conditionsUpdater))}
+                                        <Stagebox edit stageLayout={edit ? null : layout} id={item.id} {item} {ratio} {resolution} {preview} {disableStagePreview} bind:mouse />
+                                    {/if}
+                                {/each}
+                            {/key}
+                        </Zoomed>
+                    </DropArea>
+                {:else}
                     <Zoomed background={backgroundColor} style={getStyleResolution(resolution, width, height, "fit", { zoom })} {resolution} id={stageOutputId} bind:ratio isStage disableStyle hideOverflow={!edit} center>
-                        <Snaplines bind:lines bind:newStyles bind:mouse {ratio} {active} isStage />
                         {#key stageLayoutId}
                             {#each stageItems as item, index (item.id)}
                                 {#if (item.type || item.enabled !== false) && (edit || checkVisibility(index, conditionsUpdater))}
-                                    <Stagebox edit stageLayout={edit ? null : layout} id={item.id} {item} {ratio} {resolution} {preview} {disableStagePreview} bind:mouse />
+                                    <Stagebox stageLayout={edit ? null : layout} id={item.id} {item} {ratio} {resolution} {preview} {disableStagePreview} bind:mouse />
                                 {/if}
                             {/each}
                         {/key}
                     </Zoomed>
-                </DropArea>
-            {:else}
-                <Zoomed background={backgroundColor} style={getStyleResolution(resolution, width, height, "fit", { zoom })} {resolution} id={stageOutputId} bind:ratio isStage disableStyle hideOverflow={!edit} center>
-                    {#key stageLayoutId}
-                        {#each stageItems as item, index (item.id)}
-                            {#if (item.type || item.enabled !== false) && (edit || checkVisibility(index, conditionsUpdater))}
-                                <Stagebox stageLayout={edit ? null : layout} id={item.id} {item} {ratio} {resolution} {preview} {disableStagePreview} bind:mouse />
-                            {/if}
-                        {/each}
-                    {/key}
-                </Zoomed>
+                {/if}
+            {:else if edit}
+                <Center size={2} faded>
+                    <T id="empty.layout" />
+                </Center>
             {/if}
-        {:else if edit}
-            <Center size={2} faded>
-                <T id="empty.layout" />
-            </Center>
+        </div>
+
+        {#if edit && stageLayoutId}
+            <FloatingInputs side="left" onlyOne>
+                {#if !hasStageOutput}
+                    <MaterialButton title="stage.create_stage_output" on:click={createStageOutput}>
+                        <Icon id="autofill" gradient />
+                        <T id="stage.create_stage_output" />
+                    </MaterialButton>
+                {/if}
+
+                {#if !$layoutClassico}
+                    <MaterialButton icon="stage" on:click={voltarModelos}>Modelos</MaterialButton>
+                {/if}
+                <MaterialZoom hidden={!hasStageOutput} columns={zoom} min={0.2} max={4} defaultValue={1} addValue={0.1} on:change={updateZoom} on:origin={(e) => (zoomOrigin = e.detail)} />
+            </FloatingInputs>
+
+            <ItemAddMenu {isLocked} />
         {/if}
     </div>
-
-    {#if edit && stageLayoutId}
-        <FloatingInputs side="left" onlyOne>
-            {#if !hasStageOutput}
-                <MaterialButton title="stage.create_stage_output" on:click={createStageOutput}>
-                    <Icon id="autofill" gradient />
-                    <T id="stage.create_stage_output" />
-                </MaterialButton>
-            {/if}
-
-            <MaterialZoom hidden={!hasStageOutput} columns={zoom} min={0.2} max={4} defaultValue={1} addValue={0.1} on:change={updateZoom} on:origin={(e) => (zoomOrigin = e.detail)} />
-        </FloatingInputs>
-
-        <ItemAddMenu {isLocked} />
-    {/if}
-</div>
+{/if}
 
 <style>
     .stageArea {

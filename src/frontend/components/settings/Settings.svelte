@@ -31,6 +31,8 @@
     import SomunGeral from "./somun/SomunGeral.svelte"
     import SomunSom from "./somun/SomunSom.svelte"
     import { somunAbas, somunNomes } from "./somun/somunAbas"
+    import SomunSaidas from "./somun/SomunSaidas.svelte"
+    let saidasAvancado = false
     import { special } from "../../stores"
     import MaterialToggleSwitch from "../inputs/MaterialToggleSwitch.svelte"
     import { onDestroy, onMount } from "svelte"
@@ -85,40 +87,43 @@
 
 <main class:somunCfg={somun}>
     {#if !somun || tabId === "profiles"}
-    <div class="title" style={scrolled ? "box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);" : ""}>
-        <h2>
-            {#if somun && tabId === "profiles"}
-                <MaterialButton title="Voltar" icon="back" on:click={() => settingsTab.set("other")} />
-            {/if}
-            {titulo}
-        </h2>
+        <div class="title" style={scrolled ? "box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);" : ""}>
+            <h2>
+                {#if somun && tabId === "profiles"}
+                    <MaterialButton title="Voltar" icon="back" on:click={() => settingsTab.set("other")} />
+                {/if}
+                {titulo}
+            </h2>
 
-        <div style="display: flex;align-items: center;gap: 8px;">
-            {#if hints[tabId] && !somun}
-                <Tip type="info" value={translateText(hints[tabId])} style="opacity: 0.7;" hiddenText white />
-            {/if}
+            <div style="display: flex;align-items: center;gap: 8px;">
+                {#if hints[tabId] && !somun}
+                    <Tip type="info" value={translateText(hints[tabId])} style="opacity: 0.7;" hiddenText white />
+                {/if}
 
-            {#if tabId === "styles"}
-                <StylesButtons />
-            {:else if tabId === "audio" && !somun}
-                <MaterialButton title="actions.reset" icon="reset" on:click={resetAudioRouting} />
-            {:else if tabId === "profiles"}
-                <ProfilesButtons />
-            {:else if tabId === "theme"}
-                <ThemeButtons />
-            {:else if tabId === "display_settings" && !somun}
-                <MaterialButton title="create_show.more_options" on:click={() => (showGlobalOutputOptions = !showGlobalOutputOptions)}>
-                    <Icon id="options" white={!showGlobalOutputOptions} />
-                </MaterialButton>
-            {/if}
+                {#if tabId === "styles"}
+                    <StylesButtons />
+                {:else if tabId === "audio" && !somun}
+                    <MaterialButton title="actions.reset" icon="reset" on:click={resetAudioRouting} />
+                {:else if tabId === "profiles"}
+                    <ProfilesButtons />
+                {:else if tabId === "theme"}
+                    <ThemeButtons />
+                {:else if tabId === "display_settings" && !somun}
+                    <MaterialButton title="create_show.more_options" on:click={() => (showGlobalOutputOptions = !showGlobalOutputOptions)}>
+                        <Icon id="options" white={!showGlobalOutputOptions} />
+                    </MaterialButton>
+                {/if}
+            </div>
         </div>
-    </div>
     {/if}
 
     <div class="scroll" style={tabId === "audio" && !somun ? "--padding: 20px;" : ""} on:scroll={scroll}>
         {#if somun && tabId === "general"}
             <SomunGeral />
+        {:else if somun && tabId === "display_settings" && !saidasAvancado}
+            <SomunSaidas avancado={() => (saidasAvancado = true)} />
         {:else if somun && tabId === "display_settings"}
+            <button class="somunVoltarAssistente" on:click={() => (saidasAvancado = false)}>‹ Assistente</button>
             <MaterialToggleSwitch label="Esconder a seta do mouse no telão" checked={$special.hideCursor} defaultValue={false} on:change={(e) => esconderCursor(e.detail)} />
             <Outputs />
         {:else if somun && tabId === "audio"}
@@ -158,7 +163,7 @@
 
     <div class="tabs">
         {#if tabId === "display_settings"}
-            {#if !showGlobalOutputOptions}
+            {#if !showGlobalOutputOptions && !(somun && !saidasAvancado)}
                 <OutputsTabs />
             {/if}
         {:else if tabId === "styles"}
@@ -183,6 +188,18 @@
 </main>
 
 <style>
+    .somunVoltarAssistente {
+        align-self: flex-start;
+        border: none;
+        background: none;
+        color: #a8a8a8;
+        font-family: inherit;
+        cursor: pointer;
+        padding: 4px 0 10px;
+    }
+    .somunVoltarAssistente:hover {
+        color: #f2f2f2;
+    }
     main {
         display: flex;
         flex-direction: column;
