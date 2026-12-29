@@ -19,6 +19,8 @@
     import { abrirRelatar, plRelatarInstall } from "../../utils/projetoLiveRelatar"
     import { initializeClosing } from "../../utils/save"
     import { renomearSemObs } from "../../utils/projetoLiveNomes"
+    import { pararVs, vsTocando } from "../../utils/somunVs"
+    import { relogio } from "../../utils/somunVsLogica"
     import { configCancelar, configPendente, configSalvar } from "../../utils/somunConfig"
     // 30/11: nomes antigos com "OBS" viram os nossos assim que as saídas carregam
     $: if (Object.keys($outputs).length) renomearSemObs()
@@ -219,6 +221,14 @@
 </span>
 
 <span class="direita">
+    <!-- VS tocando: aparece em qualquer tela, para parar de onde estiver -->
+    {#if $vsTocando}
+        <button id="somunVsTocando" class="botao ativo vsTocando" data-title="Parar o VS" on:mousedown|preventDefault on:click={pararVs}>
+            <i class="quadrado" />
+            <span>{$vsTocando.nome}</span>
+            <b>{relogio($vsTocando.posicao)}</b>
+        </button>
+    {/if}
     <button id="somunTransmissao" class="botao" class:ativo={$activePopup === "projeto_live_transmissao"} data-title="Transmissão: o que vai para a live (horizontal e vertical){ndiOk ? '<br>NDI ok' : '<br>NDI desligado'}" on:click={() => activePopup.set("projeto_live_transmissao")}>
         <i class="bolinha" class:ok={ndiOk} />
         Transmissão
@@ -318,6 +328,22 @@
         justify-content: flex-end;
     }
 
+    .vsTocando span {
+        display: block;
+        max-width: 160px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .vsTocando b {
+        min-width: 32px;
+        font-variant-numeric: tabular-nums;
+    }
+    .vsTocando .quadrado {
+        width: 9px;
+        height: 9px;
+        background-color: currentcolor;
+    }
     .marca {
         display: flex;
         align-items: center;

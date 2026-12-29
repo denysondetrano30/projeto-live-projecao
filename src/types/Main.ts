@@ -493,6 +493,7 @@ export type Popups =
     | "pl_show_extras"
     | "pl_sobreposicao_saidas"
     | "somun_espera"
+    | "somun_vs"
     | "sync_folders"
     | "node_options"
     | "ai_model_manager"

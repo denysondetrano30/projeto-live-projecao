@@ -48,7 +48,7 @@
 
 {#if popupId !== null}
     {#key popupId}
-        <div style={isWindows ? `height: calc(100% - ${MENU_BAR_HEIGHT}px);` : null} class="popup" class:isOptimized transition:fade={{ duration: isOptimized ? 20 : 100 }} on:mousedown={mousedown}>
+        <div style={isWindows ? `height: calc(100% - ${MENU_BAR_HEIGHT}px);` : null} class="popup" class:larga={popupId === "somun_vs"} class:isOptimized transition:fade={{ duration: isOptimized ? 20 : 100 }} on:mousedown={mousedown}>
             <div class="card" transition:scale={{ duration: isOptimized ? 50 : 200 }}>
                 {#if popupId !== "alert"}
                     <div class="headerContent" style="border-bottom: 1px solid var(--primary-lighter);{scrolled ? 'box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);' : ''}">
@@ -72,6 +72,8 @@
                                         Música: arranjos, anotações e mais
                                     {:else if popupId === "somun_espera"}
                                         Espera
+                                    {:else if popupId === "somun_vs"}
+                                        VS da música
                                     {:else if popupId === "pl_sobreposicao_saidas"}
                                         Sobreposição por saída
                                     {:else if popupId === "audio_effect" && $popupData?.effect}
@@ -119,6 +121,10 @@
         display: flex;
         align-items: center;
         justify-content: center;
+    }
+    /* somun tela: o VS precisa da largura toda (nomes, volumes e o desenho do som) */
+    .popup.larga {
+        padding: 20px;
     }
     .popup.isOptimized {
         background-color: rgb(0 0 0 / 0.8);

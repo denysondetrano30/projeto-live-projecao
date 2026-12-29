@@ -75,6 +75,7 @@ import ProjetoLiveRelatar from "../components/main/popups/ProjetoLiveRelatar.sve
 import ProjetoLiveShowExtras from "../components/main/popups/ProjetoLiveShowExtras.svelte"
 import ProjetoLiveSobreposicaoSaidas from "../components/main/popups/ProjetoLiveSobreposicaoSaidas.svelte"
 import SomunEspera from "../components/main/popups/SomunEspera.svelte"
+import SomunVs from "../components/main/popups/SomunVs.svelte"
 import RegexManager from "../components/main/popups/RegexManager.svelte"
 import Rename from "../components/main/popups/Rename.svelte"
 import ResetAll from "../components/main/popups/ResetAll.svelte"
@@ -194,6 +195,7 @@ export const popups: { [key in Popups]: ComponentType } = {
     pl_show_extras: ProjetoLiveShowExtras,
     pl_sobreposicao_saidas: ProjetoLiveSobreposicaoSaidas,
     somun_espera: SomunEspera,
+    somun_vs: SomunVs,
     sync_folders: SyncFolders,
     node_options: NodeOptions,
     ai_model_manager: AiModelManager,

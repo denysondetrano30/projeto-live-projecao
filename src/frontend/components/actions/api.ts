@@ -96,6 +96,7 @@ import { oscToAPI } from "./apiOSC"
 import { emitData } from "./emitters"
 import { sendRestCommandSync } from "./rest"
 import { tocarMidia } from "../../utils/projetoLiveAcoes"
+import { comandosDoVs } from "../../utils/somunVs"
 import { camadasNoAr, esperaAtual, foraDoAr, irParaEspera, limparCamada, sairDoAr, voltarAoAr, type Camada } from "../../utils/somunCamadas"
 
 /// STEPS TO CREATE A CUSTOM API ACTION ///
@@ -450,6 +451,8 @@ export const API_ACTIONS = {
     somun_limpar_camada: (data: { camada: Camada }) => limparCamada(data.camada),
     somun_espera: () => irParaEspera(),
     somun_sair_do_ar: () => (get(foraDoAr) ? voltarAoAr() : sairDoAr()),
+    // VS (playback): o mesmo que a barra da música faz, para o deck e para o programa de timbres
+    ...comandosDoVs,
     // passos das ações (pedido 13)
     pl_limpar_imagem: () => limparCamada("imagem"),
     pl_espera: () => irParaEspera(),

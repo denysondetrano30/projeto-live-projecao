@@ -14,6 +14,7 @@ import { AudioReverb } from "../effects/audioReverb"
 import { AudioStereoShaper } from "../effects/audioStereoShaper"
 import { AudioInputCapture } from "./audioInputCapture"
 import { deduplicateConnections } from "./audioRoutingInit"
+import { ladoDaIgreja } from "../somunVsSaida"
 
 interface SpeakerSink {
     ctx: AudioContext
@@ -99,6 +100,7 @@ export class AudioRoutingManager {
 
             a.connections = deduplicateConnections(a.connections)
             this.config = a
+            if (this.ladoIgreja !== null) this.ligarSaidaPadrao()
 
             this.updateRoutingNodes()
             AudioAnalyser.recorderActivate()
@@ -110,7 +112,37 @@ export class AudioRoutingManager {
         audioChannelsData.subscribe((data) => data && this.updateAllGains())
         audioEffects.subscribe(() => this.audioCtx && this.updateRoutingNodes())
 
+        // somun tela (VS): com a saída dividida, todo o som do tela (vídeos, mídia) sai em mono só no lado da igreja
+        ladoDaIgreja.subscribe((lado) => {
+            this.ladoIgreja = lado
+            this.ligarSaidaPadrao()
+            this.updateRoutingNodes()
+        })
+
         AudioSidechain.getInstance()
+    }
+
+    private ladoIgreja: 0 | 1 | null = null
+    private saidaPadraoNos: AudioNode[] = []
+    // a saída por onde sai o canal principal: é nela que está o cabo dividido
+    private saidaDoMain() {
+        return (this.config.connections || []).find((c) => c.from === "main" && (c.to === "speaker_default" || c.to.startsWith("speaker_sub_")))?.to
+    }
+    private ligarSaidaPadrao() {
+        const node = this.destinationNodes.get("speaker_default")
+        if (!node || !this.audioCtx) return
+        this.disconnect(node)
+        this.saidaPadraoNos.forEach((n) => this.disconnect(n))
+        this.saidaPadraoNos = []
+        if (this.ladoIgreja === null || this.saidaDoMain() !== "speaker_default") return this.connect(node, this.audioCtx.destination)
+
+        const mono = this.audioCtx.createGain()
+        mono.channelCount = 1
+        mono.channelCountMode = "explicit"
+        const lados = this.audioCtx.createChannelMerger(2)
+        node.connect(mono).connect(lados, 0, this.ladoIgreja)
+        this.connect(lados, this.audioCtx.destination)
+        this.saidaPadraoNos = [mono, lados]
     }
 
     setAudioContext(ctx: AudioContext) {
@@ -520,8 +552,8 @@ export class AudioRoutingManager {
                 let speakerNode = this.destinationNodes.get("speaker_default")
                 if (!speakerNode) {
                     speakerNode = this.audioCtx!.createGain()
-                    this.connect(speakerNode, this.audioCtx!.destination)
                     this.destinationNodes.set("speaker_default", speakerNode)
+                    this.ligarSaidaPadrao()
                 }
                 this.connect(outNode, speakerNode)
 
@@ -535,7 +567,9 @@ export class AudioRoutingManager {
                     if (conns[i].to === targetId) subConns.push(conns[i])
                 }
 
-                if (subConns.length === 1) {
+                if (subConns.length && this.ladoIgreja !== null && targetId === this.saidaDoMain()) {
+                    outNode.connect(speakerNode, 0, this.ladoIgreja)
+                } else if (subConns.length === 1) {
                     outNode.connect(speakerNode, 0, subConns[0].channelIndex ?? 0)
                 } else if (subConns.length > 1) {
                     const splitter = this.audioCtx!.createChannelSplitter(maxChannels)

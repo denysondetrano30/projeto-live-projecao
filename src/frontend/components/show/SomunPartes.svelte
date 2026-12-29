@@ -7,8 +7,25 @@
     import { activePopup, autoOpenedTimeline, popupData, selected, shows, showsCache, special } from "../../stores"
     import { removeTemplatesFromShow } from "../helpers/show"
     import { _show } from "../helpers/shows"
+    import { deixarPronto, pararVs, tocarVs, vsAbrindo, vsCarregado, vsCarregar, vsDaMusica, vsEstado, vsTocando } from "../../utils/somunVs"
+    import { relogio } from "../../utils/somunVsLogica"
 
     export let showId: string
+
+    // VS (playback) da música aberta
+    vsCarregar()
+    $: vs = $vsCarregado && show && show.reference?.type !== "scripture" ? vsDaMusica(showId, $vsEstado) : null
+    $: vsToca = !!vs && $vsTocando?.vsId === vs.id
+    let conferido = ""
+    $: if (vs && conferido !== vs.id) {
+        // abre as faixas ao escolher a música, para tocar na hora quando ela pedir
+        conferido = vs.id
+        deixarPronto(vs)
+    }
+    function abrirVs() {
+        popupData.set({ showId })
+        activePopup.set("somun_vs")
+    }
 
     $: show = $showsCache[showId]
     $: ref = show ? _show(showId).layouts("active").ref()[0] || [] : []
@@ -91,13 +108,28 @@
                 </button>
             {/each}
         </div>
+        {#if show.reference?.type !== "scripture"}
+            <!-- mousedown sem foco: a barra de espaço passa o slide e não pode "clicar" no Parar -->
+            <div class="vs" class:tem={!!vs}>
+                {#if vs}
+                    <button class="tocarVs" class:toca={vsToca} disabled={$vsAbrindo?.vsId === vs.id} on:mousedown|preventDefault on:click={() => (vsToca ? pararVs() : tocarVs(showId))}>
+                        {#if $vsAbrindo?.vsId === vs.id}Abrindo…{:else if vsToca}<i class="quadrado" />Parar <b>{relogio($vsTocando?.posicao || 0)}</b>{:else}<i class="seta" />Tocar VS{/if}
+                    </button>
+                {/if}
+                <button class="extras" data-title={vs ? "Faixas, volumes e letra do VS" : "Pôr o playback desta música"} on:mousedown|preventDefault on:click={abrirVs}>{vs ? "Faixas" : "+ VS"}</button>
+            </div>
+        {/if}
         <div class="maisPartes">
             <button class="extras" data-title="Arranjos, anotações, linha do tempo e travar" on:click={() => (maisAberto = !maisAberto)}>⋯</button>
             {#if maisAberto}
                 <div class="menu" transition:fade={{ duration: 80 }}>
                     <button on:click={() => abrirExtras("arranjos")}>Arranjos, anotações e metadados…</button>
-                    <button on:click={alternarLinhaDoTempo}>Linha do tempo{#if $special.timelineActive}<b>✓</b>{/if}</button>
-                    <button on:click={alternarTrava}>Travar alterações{#if show.locked}<b>✓</b>{/if}</button>
+                    <button on:click={alternarLinhaDoTempo}
+                        >Linha do tempo{#if $special.timelineActive}<b>✓</b>{/if}</button
+                    >
+                    <button on:click={alternarTrava}
+                        >Travar alterações{#if show.locked}<b>✓</b>{/if}</button
+                    >
                 </div>
             {/if}
         </div>
@@ -163,6 +195,44 @@
     }
     .extras:hover {
         background-color: #232323;
+    }
+    .vs {
+        display: flex;
+        gap: 6px;
+    }
+    .vs .extras {
+        font-size: 0.85em;
+    }
+    .tocarVs {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        height: 26px;
+        padding: 0 12px;
+        border: 1px solid #3a3a3a;
+        border-radius: 6px;
+        background-color: #232323;
+        font-size: 0.85em;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .tocarVs.toca {
+        background-color: #f2f2f2;
+        color: #141414;
+    }
+    .tocarVs b {
+        min-width: 32px;
+        font-variant-numeric: tabular-nums;
+    }
+    .seta {
+        border-left: 9px solid currentcolor;
+        border-top: 5.5px solid transparent;
+        border-bottom: 5.5px solid transparent;
+    }
+    .quadrado {
+        width: 9px;
+        height: 9px;
+        background-color: currentcolor;
     }
     .maisPartes {
         position: relative;

@@ -50,6 +50,7 @@ import { correctSpelling } from "../utils/spellcheck"
 import { executeSpotifyCommand, getSpotifyState } from "../utils/spotify"
 import checkForUpdates, { plUpdaterNow, plUpdaterState } from "../utils/updater"
 import { plRelatarEnviar, plRelatarPrint } from "../projetoLive/relatar"
+import { vsApagar, vsCarregar, vsGravar, vsImportar, vsLer, vsProntas, vsSalvar } from "../projetoLive/vs"
 import { sendToMain } from "./main"
 
 // no need to await Promise returns here
@@ -278,6 +279,14 @@ export const mainResponses: MainResponses = {
     [Main.PROJETO_LIVE_CONNECT]: (data) => projetoLiveConnect(data.id),
     [Main.PROJETO_LIVE_FORGET]: (data) => projetoLiveForget(data.id),
     [Main.PROJETO_LIVE_TEXT]: (data) => projetoLiveSetText(data.text),
+    // somun tela: VS (playback)
+    [Main.SOMUN_VS_CARREGAR]: () => vsCarregar(),
+    [Main.SOMUN_VS_SALVAR]: (data) => vsSalvar(data.estado),
+    [Main.SOMUN_VS_IMPORTAR]: async (data) => await vsImportar(data),
+    [Main.SOMUN_VS_GRAVAR]: async (data) => await vsGravar(data),
+    [Main.SOMUN_VS_LER]: async (data) => await vsLer(data),
+    [Main.SOMUN_VS_PRONTAS]: (data) => vsProntas(data),
+    [Main.SOMUN_VS_APAGAR]: async (data) => await vsApagar(data),
     [Main.PROJETO_LIVE_CULTOS_LOAD]: () => projetoLiveCultosLoad(),
     [Main.PROJETO_LIVE_CULTOS_SAVE]: (data) => projetoLiveCultosSave(data.state),
     [Main.PROJETO_LIVE_DRIVE_DOWNLOAD]: async (data) => await projetoLiveDriveDownload(data),

@@ -7,6 +7,7 @@ import type { ContentFile, ContentLibraryCategory, ContentProviderId, MediaLicen
 import type { PCOFolderTreeNode } from "../../electron/contentProviders/planningCenter/request"
 import type { _store } from "../../electron/data/store"
 import type { DriveDownloadResult } from "../../electron/projetoLive/cultos"
+import type { VsImportado } from "../../electron/projetoLive/vs"
 import type { EncoderDetection } from "../../electron/streaming/encoderDetection"
 import type { TimecodeMode } from "../../electron/timecode/timecode"
 import type { AIProviderId, AiSetupOptions, EngineStatus } from "../ai/Ai"
@@ -222,7 +223,15 @@ export enum Main {
     PROJETO_LIVE_UPDATE_STATE = "PROJETO_LIVE_UPDATE_STATE",
     PROJETO_LIVE_UPDATE_NOW = "PROJETO_LIVE_UPDATE_NOW",
     PROJETO_LIVE_RELATAR_PRINT = "PROJETO_LIVE_RELATAR_PRINT",
-    PROJETO_LIVE_RELATAR_ENVIAR = "PROJETO_LIVE_RELATAR_ENVIAR"
+    PROJETO_LIVE_RELATAR_ENVIAR = "PROJETO_LIVE_RELATAR_ENVIAR",
+    // somun tela: VS (playback)
+    SOMUN_VS_CARREGAR = "SOMUN_VS_CARREGAR",
+    SOMUN_VS_SALVAR = "SOMUN_VS_SALVAR",
+    SOMUN_VS_IMPORTAR = "SOMUN_VS_IMPORTAR",
+    SOMUN_VS_GRAVAR = "SOMUN_VS_GRAVAR",
+    SOMUN_VS_LER = "SOMUN_VS_LER",
+    SOMUN_VS_PRONTAS = "SOMUN_VS_PRONTAS",
+    SOMUN_VS_APAGAR = "SOMUN_VS_APAGAR"
 }
 
 export interface MainSendPayloads {
@@ -345,6 +354,12 @@ export interface MainSendPayloads {
     [Main.PROJETO_LIVE_MUSICAS_PENDING]: { uid: string; refreshToken: string }
     [Main.PROJETO_LIVE_SINAL]: { uid: string; refreshToken: string; email: string }
     [Main.PROJETO_LIVE_RELATAR_ENVIAR]: { texto: string; contato?: string; conta?: string; print?: string; registro?: string }
+    [Main.SOMUN_VS_SALVAR]: { estado: any }
+    [Main.SOMUN_VS_IMPORTAR]: { vsId: string; caminhos: string[] }
+    [Main.SOMUN_VS_GRAVAR]: { vsId: string; faixaId: string; inicio: number; bytes: Uint8Array; fim: boolean }
+    [Main.SOMUN_VS_LER]: { vsId: string; faixas: { id: string; canais: number }[]; quadro: number; quadros: number }
+    [Main.SOMUN_VS_PRONTAS]: { vsId: string; faixas: { id: string; bytes: number }[] }
+    [Main.SOMUN_VS_APAGAR]: { vsId: string; faixas?: string[] }
     // AI
     [Main.AI_GET_MODELS]: { providerId: AIProviderId }
     [Main.AI_LISTEN_START]: { engine: string; engineOptions: SttEngineOptions }
@@ -466,6 +481,11 @@ export interface MainReturnPayloads {
     [Main.PROJETO_LIVE_LIST]: ProjetoLiveObs[]
     [Main.PROJETO_LIVE_NDI_VERTICAL_STATE]: boolean
     [Main.PROJETO_LIVE_CULTOS_LOAD]: any
+    [Main.SOMUN_VS_CARREGAR]: any
+    [Main.SOMUN_VS_IMPORTAR]: Promise<VsImportado>
+    [Main.SOMUN_VS_GRAVAR]: Promise<boolean>
+    [Main.SOMUN_VS_LER]: Promise<(Uint8Array | null)[]>
+    [Main.SOMUN_VS_PRONTAS]: boolean[]
     [Main.PROJETO_LIVE_DRIVE_DOWNLOAD]: Promise<DriveDownloadResult>
     [Main.PROJETO_LIVE_FILES_EXIST]: boolean[]
     [Main.PROJETO_LIVE_FILES_DELETE]: number
