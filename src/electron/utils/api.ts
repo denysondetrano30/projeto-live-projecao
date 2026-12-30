@@ -253,7 +253,7 @@ function convertToType(value: string) {
 
 // DATA
 
-const SOMUN_COM_RESPOSTA = ["somun_estado", "somun_vs_estado"]
+const SOMUN_COM_RESPOSTA = ["somun_estado", "somun_vs_estado", "somun_vs_quais", "somun_culto_lista"]
 async function receivedData(data: any = {}, log: (...msg: any[]) => void): Promise<any> {
     if (!data?.action) return log("Received message from client, but missing 'action' key.", true)
     log(`Received action ${String(data.action)}`)

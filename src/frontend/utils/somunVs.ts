@@ -311,7 +311,7 @@ export function slidesDaMusica(showId: string): VsSlide[] {
         .map(({ indice, parte, texto }: any) => ({ indice, parte, texto }))
 }
 
-function musicaNoAr(): string {
+export function musicaNoAr(): string {
     return get(outputs)[idDoTelao()]?.out?.slide?.id || ""
 }
 

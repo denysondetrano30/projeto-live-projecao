@@ -50,6 +50,12 @@ Ramo `etapa-vs`, feito a partir de `main` em `c872cc0`. Nada disto está publica
 - O VS guarda `origem` (id do Drive): versão nova com o mesmo link não abre de novo, só atualiza tom e BPM. Com o VS daquela música tocando, não troca. Janela do VS mostra "veio do Diretor".
 - Testado com o programa aberto, simulando o arquivo já baixado (o Drive é bloqueado aqui): VS entrou com Ré e 120; v2 com o mesmo link manteve o mesmo VS e mudou para 122. O download de verdade pelo Drive não foi testado.
 
+## Lista do culto para o Timbres (30/12, pronto)
+- O Timbres (outro computador, no palco) entra pela mesma porta do Deck do celular (5510, socket.io, canal `REMOTE`) e manda `API:somun_culto_lista`. Também funciona pela API (5505/5506).
+- Resposta (`src/frontend/utils/somunTimbres.ts`, formato `somun-culto-lista-1`): `culto`, `cultoId`, `versao` (muda quando abre versão nova), `noAr` (id da música no telão) e `musicas[]` com `id`, `nome`, `tom`, `bpm`, `partes` (com VS marcado: nome + segundo; sem VS: as partes da letra), `cifra`, `temVs`, `duracao`.
+- Tocar, parar, partes e faixas: os mesmos comandos do Deck (`somun_vs_tocar`, `somun_vs_parar`, `somun_vs_ir_para`, `somun_vs_estado`...). Nenhum código do tela vai para o Timbres (GPL-3.0): só mensagens.
+- Testado: programa falso fazendo o papel do Timbres pediu a lista e recebeu as 2 músicas com tom, BPM, partes e VS certos.
+
 ## Falta testar
 - Windows e Mac, placa de som real e o cabo na mesa.
 - Pular de parte pelos botões (com marcas "Começa aqui") e os botões da janela do VS com o mouse.
