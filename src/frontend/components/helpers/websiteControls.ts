@@ -10,6 +10,7 @@ export type WebsiteAction =
     | { src: string; type: "key"; keyCode: string }
     | { src: string; type: "reload" }
     | { src: string; type: "mute"; muted: boolean }
+    | { src: string; type: "somun_mudo"; muted: boolean } // somun: saída dividida (todos os sites)
 
 export function triggerWebsiteAction(action: WebsiteAction) {
     send(OUTPUT, ["WEBSITE_ACTION"], action)

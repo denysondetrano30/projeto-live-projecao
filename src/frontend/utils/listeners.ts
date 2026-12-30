@@ -1,6 +1,7 @@
 import { get } from "svelte/store"
 import { OUTPUT, REMOTE, STAGE } from "../../types/Channels"
 import { AudioPlayer } from "../audio/audioPlayer"
+import { ladoDaIgreja } from "../audio/somunVsSaida"
 import { midiInListen } from "../components/actions/midi"
 import { getAllActiveOutputIds, getAllNormalOutputs, updateSyncedOutputs } from "../components/helpers/output"
 import { loadShows } from "../components/helpers/setShow"
@@ -350,9 +351,22 @@ export function storeSubscriber() {
         send(REMOTE, ["AUDIO_CHANNELS_DATA"], data)
     })
 
-    playingVideoState.subscribe((data) => {
-        send(OUTPUT, ["PLAYING_VIDEO_STATE"], data)
-    })
+    // somun (VS): com a saída dividida, YouTube e sites ficam mudos. O som deles sai direto do telão
+    // para o computador, sem passar pela divisão, e iria para os fones da banda. (Vídeo do computador
+    // já sai mudo no telão: o som dele passa pela divisão.)
+    const estadoParaOTelao = () => {
+        const data = get(playingVideoState)
+        if (get(ladoDaIgreja) === null) return data
+        const mudo: typeof data = {}
+        Object.entries(data).forEach(([k, v]) => (mudo[k] = { ...v, muted: true }))
+        return mudo
+    }
+    const paraOTelao = () => {
+        send(OUTPUT, ["PLAYING_VIDEO_STATE"], estadoParaOTelao())
+        send(OUTPUT, ["WEBSITE_ACTION"], { src: "", type: "somun_mudo", muted: get(ladoDaIgreja) !== null })
+    }
+    playingVideoState.subscribe(paraOTelao)
+    ladoDaIgreja.subscribe(paraOTelao)
 
     metronome.subscribe((data) => {
         send(OUTPUT, ["METRONOME"], data)

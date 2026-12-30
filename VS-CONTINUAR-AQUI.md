@@ -56,6 +56,11 @@ Ramo `etapa-vs`, feito a partir de `main` em `c872cc0`. Nada disto está publica
 - Tocar, parar, partes e faixas: os mesmos comandos do Deck (`somun_vs_tocar`, `somun_vs_parar`, `somun_vs_ir_para`, `somun_vs_estado`...). Nenhum código do tela vai para o Timbres (GPL-3.0): só mensagens.
 - Testado: programa falso fazendo o papel do Timbres pediu a lista e recebeu as 2 músicas com tom, BPM, partes e VS certos.
 
+## YouTube e sites com a saída dividida (30/12, decidido por ela: "Mudo no YouTube")
+- Com a saída dividida, YouTube, Vimeo e sites no telão ficam mudos (o som deles sai direto do telão e não passa pela divisão). Vídeo do computador continua com som (passa pela divisão).
+- Como: `listeners.ts` manda ao telão o estado dos vídeos com `muted: true` e a ação `somun_mudo` para os sites (`websiteDomPool.ts`). Ao voltar para a saída inteira, voltam ao normal.
+- NÃO testado: aqui o YouTube é bloqueado e a montagem de teste com site no telão não funcionou. Testar com ela.
+
 ## Falta testar
 - Windows e Mac, placa de som real e o cabo na mesa.
 - Pular de parte pelos botões (com marcas "Começa aqui") e os botões da janela do VS com o mouse.
