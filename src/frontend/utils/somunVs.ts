@@ -421,13 +421,18 @@ export async function estadoDoVs(id?: string) {
         partes,
         parte: tocando ? parteEm(partes, posicao) : -1,
         dividida: get(vsEstado).saida.dividida,
-        faixas: vs.faixas.map((f) => ({ id: f.id, nome: f.nome, volume: f.volume, calada: !!f.calada, destino: f.destino }))
+        faixas: vs.faixas.map((f) => ({ id: f.id, nome: f.nome, volume: f.volume, calada: !!f.calada, destino: f.destino, confirmar: vaiParaOsFones(f.nome) }))
     }
 }
 
 export const comandosDoVs = {
     somun_vs_estado: (d: { id?: string }) => estadoDoVs(d.id),
     somun_vs_tocar: (d: { id?: string }) => tocarVs(musicaDoComando(d.id)),
+    // das músicas pedidas, quais têm VS (a lista do Deck marca "VS")
+    somun_vs_quais: async (d: { ids?: string[] }) => {
+        await vsCarregar()
+        return (Array.isArray(d?.ids) ? d.ids : []).filter((id) => typeof id === "string" && !!vsDaMusica(id))
+    },
     somun_vs_parar: () => pararVs(),
     somun_vs_ir_para: (d: { id?: string; tempo: number }) => irParaNoVs(d.id || get(vsTocando)?.showId || musicaDoComando(), Number(d.tempo) || 0),
     somun_vs_faixa: (d: { id?: string; faixa: string; volume?: number; calada?: boolean; destino?: VsDestino }) => {

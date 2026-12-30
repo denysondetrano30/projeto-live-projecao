@@ -3,10 +3,11 @@
     // Em pé, de cima para baixo: topo (deck. + Sair do ar) → no ar + próximo → músicas do roteiro → grupos →
     // setas → limpar por camada + Espera/Limpar tudo → ações. Deitado (ou tablet): as mesmas peças em duas colunas.
     // Usa os mesmos botões do tela (pedido 10) pelas ações somun_* da API.
-    import { afterUpdate, onMount, tick } from "svelte"
+    import { afterUpdate, onDestroy, onMount, tick } from "svelte"
     import { GetLayout, nextSlide } from "../util/output"
     import { send } from "../util/socket"
-    import { actions, activeShow, outData, outLayout, outShow, outSlide, projects, runningActions, shows, somunEstado, somunProjeto } from "../util/stores"
+    import { actions, activeShow, outData, outLayout, outShow, outSlide, projects, runningActions, shows, somunEstado, somunProjeto, somunVs, somunVsQuais } from "../util/stores"
+    import SomunDeckVs from "./SomunDeckVs.svelte"
     import Slide from "./show/Slide.svelte"
 
     const CAMADAS = [
@@ -62,6 +63,80 @@
         const el = lista.querySelector(".atual") as HTMLElement | null
         if (el) lista.scrollTo({ top: el.offsetTop - lista.offsetTop, behavior: "smooth" })
     })
+
+    // ---- VS (desenho 20): o que toca; se nada toca, o da música aberta no deck
+    $: idVs = ($somunVs.tocando && $somunVs.showId) || showGrupos?.id || ""
+    let pedidoVs = ""
+    $: if (idVs !== pedidoVs) {
+        pedidoVs = idVs
+        pedirVs()
+    }
+    function pedirVs() {
+        send("API:somun_vs_estado", pedidoVs ? { id: pedidoVs } : {})
+    }
+    $: idsMusicas = musicas.map((m) => m.id).join(",")
+    $: if (idsMusicas !== undefined) send("API:somun_vs_quais", { ids: idsMusicas ? idsMusicas.split(",") : [] })
+
+    // o tempo anda no celular entre uma resposta e outra
+    let agora = Date.now()
+    let quadro = 0
+    function andar() {
+        agora = Date.now()
+        quadro = requestAnimationFrame(andar)
+    }
+    let vezes = 0
+    const relogio = setInterval(() => {
+        vezes++
+        if ($somunVs.tocando || vezes % 4 === 0) pedirVs()
+    }, 1000)
+    onMount(() => (quadro = requestAnimationFrame(andar)))
+    onDestroy(() => {
+        clearInterval(relogio)
+        cancelAnimationFrame(quadro)
+    })
+
+    $: vs = $somunVs.tem ? $somunVs : null
+    $: posicaoVs = vs ? Math.min(vs.duracao || 0, (vs.posicao || 0) + (vs.tocando ? Math.max(0, agora - (vs.recebido || agora)) / 1000 : 0)) : 0
+    $: partesVs = vs && vs.showId === showGrupos?.id ? vs.partes || [] : []
+    $: parteVs = vs?.tocando ? partesVs.filter((p: any) => p.tempo <= posicaoVs + 0.05).length - 1 : -1
+    $: outraVs = vs && showGrupos && vs.showId !== showGrupos.id ? nomes[vs.showId] || vs.nome || "" : ""
+
+    function tocarOuParar() {
+        if (!vs) return
+        if (vs.tocando) send("API:somun_vs_parar")
+        else send("API:somun_vs_tocar", { id: vs.showId })
+        setTimeout(pedirVs, 300)
+    }
+    function irParaParte(p: any) {
+        if (!vs) return
+        send("API:somun_vs_ir_para", { id: vs.showId, tempo: p.tempo })
+        setTimeout(pedirVs, 300)
+    }
+
+    // ---- faixas: volume e para onde vai
+    let faixasAbertas = false
+    $: if (!vs) faixasAbertas = false
+    let confirmar = ""
+    function mudarFaixa(f: any, mudar: { volume?: number; destino?: string }) {
+        if (!vs) return
+        somunVs.update((a) => ({ ...a, faixas: (a.faixas || []).map((x: any) => (x.id === f.id ? { ...x, ...mudar } : x)) }))
+        send("API:somun_vs_faixa", { id: vs.showId, faixa: f.id, ...mudar })
+    }
+    function destino(f: any, para: "igreja" | "fones", certeza = false) {
+        if (para === "igreja" && f.destino !== "igreja" && f.confirmar && !certeza) {
+            confirmar = f.id
+            return
+        }
+        confirmar = ""
+        mudarFaixa(f, { destino: para })
+    }
+    let esperaVolume: ReturnType<typeof setTimeout> | null = null
+    function volume(f: any, valor: number, final = false) {
+        f.volume = valor
+        if (esperaVolume) clearTimeout(esperaVolume)
+        if (final) return mudarFaixa(f, { volume: valor })
+        esperaVolume = setTimeout(() => mudarFaixa(f, { volume: valor }), 120)
+    }
 
     // ---- grupos da música aberta no deck (ou da que está no ar)
     $: showGrupos = $activeShow || $outShow
@@ -135,6 +210,35 @@
         <button class="sair" class:fora={$somunEstado.foraDoAr} on:click={sairOuVoltar}>{$somunEstado.foraDoAr ? "Voltar" : "Sair do ar"}</button>
     </div>
 
+    {#if faixasAbertas && vs}
+        <div class="faixasTela">
+            <SomunDeckVs tocando={vs.tocando} posicao={posicaoVs} duracao={vs.duracao} outra={outraVs} aberto on:tocar={tocarOuParar} on:faixas={() => (faixasAbertas = false)} />
+            {#each vs.faixas || [] as f (f.id)}
+                <div class="faixa">
+                    <div class="faixaTopo">
+                        <span class="faixaNome">{f.nome}</span>
+                        <div class="para">
+                            <button class:on={f.destino === "fones"} on:click={() => destino(f, "fones")}>Fones</button>
+                            <button class:on={f.destino === "igreja"} on:click={() => destino(f, "igreja")}>Igreja</button>
+                        </div>
+                    </div>
+                    {#if confirmar === f.id}
+                        <div class="confirma">
+                            <span>A igreja vai ouvir: {f.nome}. Mandar mesmo?</span>
+                            <div class="para">
+                                <button on:click={() => (confirmar = "")}>Não</button>
+                                <button class="on" on:click={() => destino(f, "igreja", true)}>Mandar</button>
+                            </div>
+                        </div>
+                    {/if}
+                    <div class="faixaVol">
+                        <input type="range" min="0" max="100" step="1" value={f.volume} on:input={(e) => volume(f, Number(e.currentTarget.value))} on:change={(e) => volume(f, Number(e.currentTarget.value), true)} />
+                        <span class="num">{f.volume}</span>
+                    </div>
+                </div>
+            {/each}
+        </div>
+    {:else}
     <div class="colunas">
         <div class="col">
             <div class="telas">
@@ -157,12 +261,17 @@
             </div>
             <div class="linha">{linhaNoAr}</div>
 
+            {#if vs}
+                <SomunDeckVs tocando={vs.tocando} posicao={posicaoVs} duracao={vs.duracao} outra={outraVs} aberto={false} on:tocar={tocarOuParar} on:faixas={() => (faixasAbertas = true)} />
+            {/if}
+
             {#if musicas.length}
                 <div class="secao">Músicas do roteiro</div>
                 <div class="musicas" bind:this={lista}>
                     {#each musicas as m, i}
                         <button class="musica" class:atual={m.id === idAtual} class:aberta={m.id === idAberta && m.id !== idAtual} class:tocada={indiceAtual > -1 && i < indiceAtual} on:click={() => abrirMusica(m.id)}>
                             <span class="nome">{nomes[m.id] || ""}</span>
+                            {#if $somunVsQuais.includes(m.id)}<span class="tag">VS</span>{/if}
                             {#if m.id === idAtual}
                                 <span class="info">{i + 1} de {musicas.length}</span>
                             {:else if indiceAtual > -1 && i < indiceAtual}
@@ -173,7 +282,13 @@
                 </div>
             {/if}
 
-            {#if grupos.length}
+            {#if partesVs.length}
+                <div class="grupos">
+                    {#each partesVs as p, i}
+                        <button class="grupo" class:atual={i === parteVs} on:click={() => irParaParte(p)}>{p.nome}</button>
+                    {/each}
+                </div>
+            {:else if grupos.length}
                 <div class="grupos">
                     {#each grupos as g}
                         <button class="grupo" class:atual={g.index === grupoAtual} style={g.cor ? `--cor: ${g.cor}` : ""} on:click={() => irParaGrupo(g.index)}>{g.nome}</button>
@@ -217,6 +332,7 @@
             {/if}
         </div>
     </div>
+    {/if}
 </div>
 
 <style>
@@ -523,6 +639,90 @@
     .aviso {
         font-size: 0.85em;
         color: var(--cinza);
+    }
+
+    .musica .tag {
+        font-size: 0.75em;
+        color: var(--cinza);
+        letter-spacing: 0.05em;
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+    .musica .tag + .info {
+        margin-left: 8px;
+    }
+
+    .faixasTela {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 640px;
+        margin: 0 auto;
+    }
+    .faixa {
+        background: var(--painel);
+        border: 1px solid var(--linha);
+        border-radius: 14px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .faixaTopo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .faixaNome {
+        font-size: 1.15em;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .para {
+        display: flex;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+    .para button {
+        min-height: 40px;
+        padding: 0 16px;
+        font-size: 0.95em;
+        background: transparent;
+    }
+    .para button.on {
+        background: #fff;
+        color: #000;
+        border-color: #fff;
+        font-weight: 600;
+    }
+    .confirma {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 0.85em;
+        color: #a8a8a8;
+        flex-wrap: wrap;
+    }
+    .faixaVol {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+    .faixaVol input {
+        flex: 1;
+        min-width: 0;
+        accent-color: #f2f2f2;
+        height: 28px;
+    }
+    .faixaVol .num {
+        width: 2.2em;
+        text-align: right;
+        font-size: 1.1em;
+        font-variant-numeric: tabular-nums;
     }
 
     /* deitado ou tablet: duas colunas */

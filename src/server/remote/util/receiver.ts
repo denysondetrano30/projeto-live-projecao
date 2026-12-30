@@ -2,7 +2,7 @@ import type { Item, Show } from "../../../types/Show"
 import { sanitizeVerseText } from "../../common/util/scripture"
 import { applyThemeColors, setError, translate } from "./helpers"
 import { send } from "./socket"
-import { _, _get, _set, _update, activeTimers, currentScriptureState, overlays, runningActions, scriptureCache, scriptures, somunEstado, somunProjeto, timers } from "./stores"
+import { _, _get, _set, _update, activeTimers, currentScriptureState, overlays, runningActions, scriptureCache, scriptures, somunEstado, somunProjeto, somunVs, somunVsQuais, timers } from "./stores"
 
 function sanitizeBiblePayload(bible: any) {
     if (!bible || !Array.isArray(bible.books)) return bible
@@ -373,6 +373,12 @@ export const receiver = {
     },
     "API:somun_estado": (data: any) => {
         if (data) somunEstado.set(data)
+    },
+    "API:somun_vs_estado": (data: any) => {
+        if (data) somunVs.set({ ...data, recebido: Date.now() })
+    },
+    "API:somun_vs_quais": (data: any) => {
+        if (Array.isArray(data)) somunVsQuais.set(data)
     },
     "API:get_cleared": (data: any) => {
         _set("isCleared", data)

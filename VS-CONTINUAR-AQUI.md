@@ -29,15 +29,26 @@ Ramo `etapa-vs`, feito a partir de `main` em `c872cc0`. Nada disto está publica
 - Música recriada com o mesmo nome acha o VS sozinha, depois de fechar e abrir o programa.
 - Testes automáticos: `npx vitest run --config config/testing/vitest.config.ts`.
 
+## Testado em 30/12 (Linux, placa de som simulada que grava esquerdo e direito; vídeo com 440 Hz num lado e 880 Hz no outro)
+- Vídeo com saída inteira: estéreo certo. Dividida: vídeo em mono só no lado da igreja, nada nos fones. Lados trocados: certo.
+- CORRIGIDO: com a saída dividida guardada, ao abrir o Tela o som dos vídeos ia para os dois lados (fones da banda) até alguém abrir uma música. Agora o VS carrega na abertura (`startup.ts`).
+- CORRIGIDO (era do FreeShow): aparelho escolhido em Configurações > Som com a saída inteira saía só no lado esquerdo. Agora estéreo (`audioRoutingManager.ts`). Com aparelho escolhido: dividida e lados trocados certos.
+- CORRIGIDO: `somun_vs_estado` e `somun_estado` não respondiam pela rede (REST/WebSocket só devolviam os `get_`). Agora devolvem (`electron/utils/api.ts`).
+- VS pela API da rede: tocar, ir para, volume 0, mudo, mudar destino (Guia para a igreja), fim da música (para, fica na mesma, posição 0), lados trocados, `.mp3`, música de 6 min com 6 faixas (abre em 10 s, toca certo aos 5:40), "Rio de paz 2" acha o VS.
+- YouTube e sites (pelo código): o som sai direto da janela da saída para o Windows, nos dois lados; não passa pela divisão, então vai para os fones da banda. Decisão dela pendente.
+
+## Deck no celular (30/12, pronto)
+- `SomunDeck.svelte` + `SomunDeckVs.svelte` (cartão). O cartão mostra o VS que está tocando; se nada toca, o da música aberta no deck (com o nome pequeno em cima quando é de outra música).
+- Com marcas da letra, os botões de parte são os do VS (levam a música e a letra); sem marcas, os grupos de sempre.
+- "Faixas" troca a tela pelas faixas: Fones/Igreja e volume. Click ou Guia para a igreja pede confirmação. Mudo não entrou no Deck (não está no desenho).
+- Comando novo `somun_vs_quais {ids}` devolve quais músicas têm VS (a lista marca "VS"). O deck pergunta o estado a cada 1 s enquanto toca e a cada 4 s parado; o tempo anda no celular entre uma resposta e outra.
+- Testado com o programa aberto e um celular simulado: tocar, parar, parte Ponte (música e letra foram juntas), Fones, confirmação, marca VS.
+
 ## Falta testar
 - Windows e Mac, placa de som real e o cabo na mesa.
-- Som de vídeo junto com a saída dividida, inclusive com um aparelho escolhido em Configurações > Som. Suspeita antiga, não confirmada: nesse caso o som pode sair só no lado esquerdo.
-- Vídeo do YouTube e sites: pelo código, não passam por esse caminho e podem vazar para os fones.
-- Chegar ao fim da música, pular de parte, calar, mudar volume, "Separar os dois lados", trocar os lados, `.mp3` e música longa.
-- Os comandos da API pela rede. Cópia da música com número no fim ("Rio de paz 2") só foi testada no teste automático.
+- Pular de parte pelos botões (com marcas "Começa aqui") e os botões da janela do VS com o mouse.
 
 ## Falta fazer
-1. Deck no celular (desenho 20), em `src/server/remote/components/SomunDeck.svelte`, com os comandos acima.
 2. Receber do Diretor os campos `tom`, `bpm` e `vs` (link do Drive) de cada música: `PLItem` em `projetoLiveCultos.ts`. Baixar o VS junto com os vídeos e imagens, para tocar sem internet, e só quando o operador aceitar a versão nova.
 3. Entregar ao Timbres, pela rede local, a lista do culto com nome, tom, BPM, partes, cifra e se tem VS.
 
