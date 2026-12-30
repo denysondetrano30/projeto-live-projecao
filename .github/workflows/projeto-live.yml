@@ -55,6 +55,8 @@ jobs:
 
     mac:
         name: "Mac (chip Apple e Intel)"
+        # Mac e o link fixo em Releases só a partir do main (ramos de teste montam só o Windows)
+        if: github.ref == 'refs/heads/main'
         runs-on: macos-26
         permissions:
             contents: write
