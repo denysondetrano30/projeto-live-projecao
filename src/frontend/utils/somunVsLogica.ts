@@ -35,6 +35,7 @@ export interface Vs {
     acompanha: boolean // a letra troca sozinha
     tom?: string
     bpm?: number
+    origem?: string // id do arquivo no Drive quando veio do Diretor (não baixa de novo o mesmo)
 }
 
 export interface VsSlide {

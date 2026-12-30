@@ -133,7 +133,7 @@
         <div class="topo">
             <div class="nome">
                 <h3>{nome}</h3>
-                <small>{[vs.tom, vs.bpm ? `${vs.bpm} BPM` : "", relogio(duracao), vs.faixas.length > 1 ? `${vs.faixas.length} faixas` : "1 faixa"].filter(Boolean).join(" · ")}</small>
+                <small>{[vs.tom, vs.bpm ? `${vs.bpm} BPM` : "", relogio(duracao), vs.faixas.length > 1 ? `${vs.faixas.length} faixas` : "1 faixa", vs.origem ? "veio do Diretor" : ""].filter(Boolean).join(" · ")}</small>
             </div>
             {#if outraTocando}
                 <small>{outraTocando} está tocando. Pare antes de ouvir esta.</small>

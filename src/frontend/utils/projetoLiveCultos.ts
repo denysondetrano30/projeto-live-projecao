@@ -24,6 +24,7 @@ import { plCifraShow } from "./projetoLiveCifra"
 import { requestMain, sendMain } from "../IPC/main"
 import { activeProject, outputs, projects, shows } from "../stores"
 import { definirVersaoVertical } from "./projetoLiveVertical"
+import { vsDoDiretor } from "./somunVs"
 
 export const PL_FORMAT = "projeto-live-culto"
 
@@ -46,6 +47,10 @@ export interface PLItem {
     cifra?: string
     // Versão em pé da arte (link do Drive): a transmissão vertical usa esta no lugar da deitada.
     vertical?: string
+    // VS (playback): tom, BPM e o link do Drive do VS (.zip com as faixas ou uma música pronta)
+    tom?: string
+    bpm?: number
+    vs?: string
 }
 
 // O que o app do Diretor manda (uma versão publicada).
@@ -249,7 +254,53 @@ export async function plDownload(cultoId: string, versao: number) {
     }
     linkVerticals(cultoId, versao)
 
+    // VS das músicas: baixa junto, para tocar sem internet. Só entra na música quando a versão é aberta.
+    for (const item of entry.payload.itens) {
+        if (item.tipo !== "musica") continue
+        const key = vsKey(item.id)
+        const driveId = driveIdFrom(item.vs)
+        if (!driveId) continue
+        const known = get(plCultos).cultos[cultoId]?.versoes[versao]?.arquivos[key]
+        if (known?.ok && known.path) {
+            const exist = (await requestMain(Main.PROJETO_LIVE_FILES_EXIST, { paths: [known.path] })) || []
+            if (exist[0] !== false) continue
+        }
+        plDownloading.update((a) => ({ ...a, [key]: true }))
+        const result = await requestMain(Main.PROJETO_LIVE_DRIVE_DOWNLOAD, { cultoId, driveId }, undefined, 2 * 60 * 60 * 1000)
+        plDownloading.update((a) => {
+            delete a[key]
+            return a
+        })
+        if (result?.ok) setFile(cultoId, versao, key, { ok: true, path: result.path, name: result.name })
+        else setFile(cultoId, versao, key, { ok: false, error: (result && !result.ok ? result.error : "network") as PLDownloadError })
+    }
+    // a versão já aberta ganha o VS que acabou de chegar
+    if (get(plCultos).cultos[cultoId]?.emUso === versao) plVsDaVersao(cultoId, versao)
+
     save()
+}
+
+export function vsKey(itemId: string) {
+    return itemId + "|vs"
+}
+
+// Põe nas músicas o VS, o tom e o BPM que vieram do Diretor (na versão aberta).
+let vsDaVersaoAgora: Promise<void> = Promise.resolve()
+export function plVsDaVersao(cultoId: string, versao: number) {
+    vsDaVersaoAgora = vsDaVersaoAgora.then(async () => {
+        const culto = get(plCultos).cultos[cultoId]
+        const entry = culto?.versoes[versao]
+        const project = culto ? get(projects)[culto.projetos[versao]] : null
+        if (!entry || !project) return
+        for (const item of entry.payload.itens) {
+            if (item.tipo !== "musica" || (!item.vs && !item.tom && !item.bpm)) continue
+            const showId = (project.shows || []).find((s: any) => s.plItemId === item.id && (s.type || "show") === "show")?.id
+            if (!showId) continue
+            const arquivo = entry.arquivos[vsKey(item.id)]
+            await vsDoDiretor(showId, { tom: item.tom, bpm: item.bpm, arquivo: arquivo?.ok ? arquivo.path : "", origem: driveIdFrom(item.vs) || "" })
+        }
+    })
+    return vsDaVersaoAgora
 }
 
 function verticalKey(itemId: string) {
@@ -405,6 +456,7 @@ export function plOpenVersion(cultoId: string, versao: number) {
     save()
     activeProject.set(projectId)
     plApagarAntigas(cultoId, versao)
+    setTimeout(() => plVsDaVersao(cultoId, versao), 500)
 }
 
 // O telão (ou outra saída) está mostrando algo do projeto da versão em uso agora?

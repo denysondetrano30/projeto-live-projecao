@@ -44,12 +44,17 @@ Ramo `etapa-vs`, feito a partir de `main` em `c872cc0`. Nada disto está publica
 - Comando novo `somun_vs_quais {ids}` devolve quais músicas têm VS (a lista marca "VS"). O deck pergunta o estado a cada 1 s enquanto toca e a cada 4 s parado; o tempo anda no celular entre uma resposta e outra.
 - Testado com o programa aberto e um celular simulado: tocar, parar, parte Ponte (música e letra foram juntas), Fones, confirmação, marca VS.
 
+## Tom, BPM e VS do Diretor (30/12, pronto)
+- Diretor (ramo `etapa-vs` do projeto-live-diretor, NÃO publicado): na música, Tom, BPM e "VS · link do Google Drive"; a linha do roteiro mostra "Sol · 72 BPM · VS". Os campos vão no item publicado (`tom`, `bpm`, `vs`).
+- Tela: `PLItem` ganhou `tom`, `bpm`, `vs`. `plDownload` baixa o VS junto com os vídeos (chave `<item>|vs`). Só entra na música quando a versão é aberta (`plOpenVersion` → `plVsDaVersao` → `vsDoDiretor`).
+- O VS guarda `origem` (id do Drive): versão nova com o mesmo link não abre de novo, só atualiza tom e BPM. Com o VS daquela música tocando, não troca. Janela do VS mostra "veio do Diretor".
+- Testado com o programa aberto, simulando o arquivo já baixado (o Drive é bloqueado aqui): VS entrou com Ré e 120; v2 com o mesmo link manteve o mesmo VS e mudou para 122. O download de verdade pelo Drive não foi testado.
+
 ## Falta testar
 - Windows e Mac, placa de som real e o cabo na mesa.
 - Pular de parte pelos botões (com marcas "Começa aqui") e os botões da janela do VS com o mouse.
 
 ## Falta fazer
-2. Receber do Diretor os campos `tom`, `bpm` e `vs` (link do Drive) de cada música: `PLItem` em `projetoLiveCultos.ts`. Baixar o VS junto com os vídeos e imagens, para tocar sem internet, e só quando o operador aceitar a versão nova.
 3. Entregar ao Timbres, pela rede local, a lista do culto com nome, tom, BPM, partes, cifra e se tem VS.
 
 O Tela é GPL-3.0: nenhum código daqui vai para o Timbres. Os dois só conversam pela rede.

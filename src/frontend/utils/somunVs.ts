@@ -157,7 +157,7 @@ export async function porVs(showId: string, caminhos: string[]): Promise<boolean
         }
         if (ruins.length) vsAviso.set(`Não consegui abrir: ${ruins.join(", ")}. As outras faixas entraram.`)
 
-        const novo: Vs = { id: vsId, nome: antigo?.nome || nomeDaMusica(nomeAtual, outros), musicas: [...new Set([...(antigo?.musicas || []), showId])], faixas: ordemDasFaixas(faixas), marcas: [], acompanha: true, tom: antigo?.tom, bpm: antigo?.bpm }
+        const novo: Vs = { id: vsId, nome: antigo?.nome || nomeDaMusica(nomeAtual, outros), musicas: [...new Set([...(antigo?.musicas || []), showId])], faixas: ordemDasFaixas(faixas), marcas: [], acompanha: true, tom: antigo?.tom, bpm: antigo?.bpm, origem: antigo?.origem }
         if (antigo && Math.abs(duracaoDoVs(antigo) - duracaoDoVs(novo)) < 1.5) {
             novo.marcas = antigo.marcas
             novo.acompanha = antigo.acompanha
@@ -169,6 +169,28 @@ export async function porVs(showId: string, caminhos: string[]): Promise<boolean
     } finally {
         vsAbrindo.set(null)
     }
+}
+
+// O que veio do Diretor numa versão aberta: troca o VS só se o link mudou (ou a música ainda não tem),
+// e guarda tom e BPM. Com o VS daquela música tocando, deixa como está.
+export async function vsDoDiretor(showId: string, d: { tom?: string; bpm?: number; arquivo?: string; origem?: string }) {
+    await vsCarregar()
+    let vs = vsDaMusica(showId)
+    if (d.arquivo && d.origem && vs?.origem !== d.origem && !(vs && get(vsTocando)?.vsId === vs.id)) {
+        for (let i = 0; i < 600 && get(vsAbrindo); i++) await new Promise((r) => setTimeout(r, 500))
+        if (await porVs(showId, [d.arquivo])) {
+            vs = vsDaMusica(showId)
+            if (vs) mudarVs(vs.id, (v) => (v.origem = d.origem))
+        }
+    }
+    if (!vs) return
+    const tom = (d.tom || "").trim()
+    const bpm = Math.round(Number(d.bpm) || 0)
+    if ((tom && tom !== vs.tom) || (bpm > 0 && bpm !== vs.bpm))
+        mudarVs(vs.id, (v) => {
+            if (tom) v.tom = tom
+            if (bpm > 0) v.bpm = bpm
+        })
 }
 
 const PARTE_BYTES = 4 * 1024 * 1024
