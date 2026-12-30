@@ -22,6 +22,7 @@
     import Section from "./Section.svelte"
     import ShowNotes from "./ShowNotes.svelte"
     import SomunPartes from "./SomunPartes.svelte"
+    import SomunRecado from "./SomunRecado.svelte"
     import { layoutClassico } from "../../utils/projetoLiveLayout"
     import Slides from "./Slides.svelte"
 
@@ -138,6 +139,9 @@
             <Splash />
         {/if}
     </div>
+
+    <!-- aqui embaixo para aparecer com qualquer coisa aberta: outra música, Bíblia, vídeo -->
+    <SomunRecado />
 
     {#if show && (show.type || "show") === "show"}
         {#if $layoutClassico}<ShowNotes />{/if}

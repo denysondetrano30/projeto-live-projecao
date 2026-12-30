@@ -24,7 +24,7 @@ import { requestMain, sendMain } from "../IPC/main"
 import { activeShow, audioRouting, outLocked, outputs, shows, showsCache } from "../stores"
 import { idDoTelao } from "./projetoLivePadroes"
 import { foraDoAr } from "./somunCamadas"
-import { acharVs, duracaoDoVs, marcaEm, nomeDaMusica, nomesDasFaixas, ordemDasFaixas, parteEm, partesDoVs, PICO_SEGUNDOS, porMarca, slideDaMarca, vaiParaOsFones, VS_TAXA, type Vs, type VsDestino, type VsFaixa, type VsSlide } from "./somunVsLogica"
+import { acertarPulo, acharVs, comArtigo, contorno, duracaoDoVs, fimDaParte, marcaEm, nomeDaMusica, nomesDasFaixas, ordemDasFaixas, parteEm, partesDoVs, PICO_SEGUNDOS, PULO_JANELA, porMarca, slideDaMarca, vaiParaOsFones, VS_TAXA, type Vs, type VsDestino, type VsFaixa, type VsSlide } from "./somunVsLogica"
 
 export interface VsEstado {
     vs: { [id: string]: Vs }
@@ -63,6 +63,7 @@ async function carregar() {
     vsCarregado.set(true)
     audioRouting.subscribe(aplicarSaida)
     vsEstado.subscribe(aplicarSaida)
+    outputs.subscribe(vigiarTelao)
 }
 
 let salvarDepois: ReturnType<typeof setTimeout> | null = null
@@ -356,8 +357,11 @@ function desligar() {
     relogio = null
     ultimaMarca = -1
     vsTocando.set(null)
+    if (get(vamosPara)?.tempo !== undefined) vamosPara.set(null)
 }
 motor.aoAcabar = desligar
+
+const leitor = (vsId: string) => async (sons: { id: string; canais: number }[], quadro: number, quadros: number) => await requestMain(Main.SOMUN_VS_LER, { vsId, faixas: sons, quadro, quadros })
 
 let pedido = 0
 export async function tocarVs(showId: string, de = 0): Promise<boolean> {
@@ -369,12 +373,12 @@ export async function tocarVs(showId: string, de = 0): Promise<boolean> {
     vsAviso.set("")
     if (!(await deixarPronto(vs)) || meu !== pedido) return false
 
-    const ler = async (sons: { id: string; canais: number }[], quadro: number, quadros: number) => await requestMain(Main.SOMUN_VS_LER, { vsId: vs.id, faixas: sons, quadro, quadros })
-    const ok = await motor.tocar(vs.faixas, ler, de)
+    const ok = await motor.tocar(vs.faixas, leitor(vs.id), de)
     if (!ok) {
         if (meu === pedido) vsAviso.set("Não consegui tocar o VS.")
         return false
     }
+    if (get(vamosPara)?.tempo !== undefined) vamosPara.set(null)
     noArAoComecar = musicaNoAr()
     ultimaMarca = -1
     vsTocando.set({ vsId: vs.id, showId, nome: vs.nome, posicao: de, duracao: duracaoDoVs(vs) })
@@ -398,9 +402,120 @@ export async function irParaNoVs(showId: string, segundos: number) {
         return
     }
     if (await motor.irPara(segundos)) {
+        if (get(vamosPara)?.tempo !== undefined) vamosPara.set(null)
         ultimaMarca = -1
         noArAoComecar = agora.showId
     }
+}
+
+// ------------------------------------------------------------- "pra onde vamos"
+
+// A banda avisa, pelo Timbres, para onde vai. Com o VS tocando ("tempo"), a música vai sozinha para lá quando a
+// parte de agora acabar. Sem VS é só um recado para o operador.
+export interface VamosPara {
+    id: string
+    slide: number
+    tempo?: number
+    mostrado?: boolean // o operador já pôs a parte no telão, mas a música ainda vai pular
+    pulou?: boolean // a música já foi, mas a letra não acompanha: falta o operador mostrar
+}
+export const vamosPara = writable<VamosPara | null>(null)
+
+let recado = 0
+export async function marcarVamosPara(d: { id?: string; slide?: number; tempo?: number }) {
+    const meu = ++recado
+    motor.cancelarPulo()
+    vamosPara.set(null)
+    const id = d?.id || ""
+    const slide = Number(d?.slide)
+    if (!id || typeof d.slide !== "number" || !get(shows)[id]) return
+    await vsCarregar()
+    await loadShows([id])
+    if (meu !== recado || !slidesDaMusica(id).some((s) => s.indice === slide)) return
+    if (typeof d.tempo !== "number") return vamosPara.set({ id, slide })
+
+    const vs = vsDaMusica(id)
+    const agora = get(vsTocando)
+    if (!vs || agora?.vsId !== vs.id) return // parou enquanto o pedido vinha
+    const duracao = duracaoDoVs(vs)
+    const para = Math.min(Math.max(0, d.tempo), duracao)
+    const fim = fimDaParte(partesDoVs(vs.marcas, slidesDaMusica(agora.showId)), motor.posicao(), duracao)
+    vamosPara.set({ id, slide, tempo: d.tempo })
+
+    const certo = acertarPulo(fim, para, duracao, await clicksEmVolta(vs, fim, para), vs.bpm)
+    if (meu !== recado) return
+    const ok = await motor.pularEm(certo.fim, certo.para, { fim, para }, () => {
+        ultimaMarca = -1
+        noArAoComecar = agora.showId
+        vamosPara.update((v) => (v && !v.mostrado && !vs.acompanha ? { ...v, pulou: true } : null))
+    })
+    if (!ok && meu === recado) vamosPara.set(null)
+}
+
+// O Click nos dois lugares do pulo, para acertar a batida. null = este VS não tem Click.
+async function clicksEmVolta(vs: Vs, fim: number, para: number) {
+    const click = vs.faixas.find((f) => f.nome.startsWith("Click"))
+    if (!click) return null
+    const ler = leitor(vs.id)
+    const perto = async (segundo: number) => {
+        const de = Math.round((segundo - PULO_JANELA.antes) * VS_TAXA)
+        const quadro = Math.max(0, de)
+        const quadros = Math.min(click.quadros, de + Math.round((PULO_JANELA.antes + PULO_JANELA.depois) * VS_TAXA)) - quadro
+        const bytes = quadros > 0 ? (await ler([{ id: click.som, canais: click.canais }], quadro, quadros))?.[0] : null
+        if (!bytes?.byteLength) return null
+        return contorno(new Int16Array(bytes.slice(0, bytes.byteLength & ~1).buffer), click.canais, click.lado || 0, quadro - de)
+    }
+    const [a, b] = await Promise.all([perto(fim), perto(para)]).catch(() => [null, null])
+    return a && b ? { fim: a, para: b } : null
+}
+
+// O que o operador lê (no Tela e no Deck).
+export function recadoDaBanda(v: VamosPara | null = get(vamosPara)) {
+    if (!v || v.mostrado || !get(showsCache)[v.id]) return null
+    const slides = slidesDaMusica(v.id)
+    const parte = slides.find((s) => s.indice === v.slide)?.parte || "outro ponto"
+    const vs = get(vsTocando) ? vsDaMusica(v.id) : null
+    const agora = get(vsTocando)
+    const toca = v.tempo !== undefined && !v.pulou && !!vs && vs.id === agora?.vsId
+    // já passou por ela? com o VS vale a música; sem VS, o slide que está no telão
+    const partes = toca ? partesDoVs(vs.marcas, slides) : []
+    const ate = toca ? (partes[parteEm(partes, agora.posicao)]?.slide ?? -1) : noTelao()?.id === v.id ? noTelao()!.slide : -1
+    const deNovo = slides.some((s) => s.parte === parte && s.indice <= ate)
+    return {
+        musica: get(shows)[v.id]?.name || "",
+        id: v.id,
+        slide: v.slide,
+        nome: deNovo ? `${parte} de novo` : parte,
+        // a letra vai sozinha: nada para o operador fazer
+        botao: toca && vs.acompanha ? "" : `Mostrar ${comArtigo(parte)}`,
+        falta: toca ? Math.max(0, fimDaParte(partes, agora.posicao, agora.duracao) - agora.posicao) : -1
+    }
+}
+
+export function mostrarDaBanda() {
+    const v = get(vamosPara)
+    if (!v || get(outLocked)) return
+    selectSlideByIndex({ showId: v.id, index: v.slide } as any)
+    jaMostrou(v)
+}
+const jaMostrou = (v: VamosPara) => vamosPara.set(v.tempo !== undefined && !v.pulou ? { ...v, mostrado: true } : null)
+
+export function noTelao(): { id: string; slide: number } | null {
+    const slide: any = get(foraDoAr) ? null : get(outputs)[idDoTelao()]?.out?.slide
+    return slide?.id && get(shows)[slide.id] && typeof slide.index === "number" ? { id: slide.id, slide: slide.index } : null
+}
+
+// o operador já foi para a parte, ou para outra música: o recado sai sozinho
+let telaoAntes = ""
+function vigiarTelao() {
+    const t = noTelao()
+    const agora = t ? `${t.id} ${t.slide}` : ""
+    if (agora === telaoAntes) return
+    telaoAntes = agora
+    const v = get(vamosPara)
+    if (!t || !v || v.mostrado) return
+    if (t.id === v.id && t.slide === v.slide) jaMostrou(v)
+    else if (t.id !== v.id && (v.tempo === undefined || v.pulou)) vamosPara.set(null)
 }
 
 // Marca onde o próximo slide entra. A mão chega sempre um pouquinho depois do ouvido.
@@ -457,6 +572,9 @@ export const comandosDoVs = {
     },
     somun_vs_parar: () => pararVs(),
     somun_vs_ir_para: (d: { id?: string; tempo: number }) => irParaNoVs(d.id || get(vsTocando)?.showId || musicaDoComando(), Number(d.tempo) || 0),
+    somun_vamos_para: (d: { id?: string; slide?: number; tempo?: number }) => marcarVamosPara(d),
+    somun_recado: () => recadoDaBanda() || {},
+    somun_recado_mostrar: () => mostrarDaBanda(),
     somun_vs_faixa: (d: { id?: string; faixa: string; volume?: number; calada?: boolean; destino?: VsDestino }) => {
         const vs = vsDaMusica(d.id || get(vsTocando)?.showId || musicaDoComando())
         if (!vs) return

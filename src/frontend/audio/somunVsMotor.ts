@@ -37,6 +37,14 @@ interface Voz {
     proximo: number // próximo pedaço a pedir
     pedindo: boolean
     morta: boolean
+    minimo: number // segundo da música abaixo do qual não se diz que está (ver pularEm)
+}
+// o próximo trecho, já marcado para entrar numa hora certa
+interface Pulo {
+    voz: Voz
+    entra: number // hora do som em que um sai e o outro entra
+    teto: number // até lá, a posição não passa do fim da parte
+    aoPular: () => void
 }
 interface Mesa {
     sons: { id: string; canais: number }[]
@@ -46,6 +54,7 @@ interface Mesa {
     divisor: ChannelSplitterNode
     faixas: Map<string, NoFaixa>
     voz: Voz | null
+    pulo: Pulo | null
 }
 
 const espera = (s: number) => new Promise((ok) => setTimeout(ok, s * 1000))
@@ -60,6 +69,7 @@ export class VsMotor {
     private mesa: Mesa | null = null
     private bomba: ReturnType<typeof setInterval> | null = null
     private pedido = 0
+    private pedidoPulo = 0
 
     aoAcabar: () => void = () => {}
     falhas = 0 // pedaços que não chegaram a tempo (para o registro técnico e para os testes)
@@ -151,7 +161,7 @@ export class VsMotor {
             volume.connect(fones).connect(this.fones)
             nos.set(f.id, { volume, igreja, fones })
         })
-        return { sons, canais, quadros: Math.max(0, ...faixas.map((f) => f.quadros)), ler, divisor, faixas: nos, voz: null }
+        return { sons, canais, quadros: Math.max(0, ...faixas.map((f) => f.quadros)), ler, divisor, faixas: nos, voz: null, pulo: null }
     }
 
     private rampa(param: AudioParam, valor: number, segundos = RAMPA) {
@@ -196,9 +206,60 @@ export class VsMotor {
         const meu = ++this.pedido
         const voz = await this.preparar(mesa, segundos)
         if (!voz || meu !== this.pedido || this.mesa !== mesa) return false
+        this.cancelarPulo()
         if (mesa.voz) this.matar(mesa.voz, RAMPA)
         this.soltar(mesa, voz)
         return true
+    }
+
+    // Quando a música chegar em "fim", continua em "para", sem parar: os dois trechos ficam marcados no próprio
+    // som, em cima de uma amostra, então a tela ou a rede podem atrasar que a batida não sai do lugar.
+    // "marca" é o ponto que o operador marcou (o corte pode cair um pouco antes, para acertar a batida).
+    async pularEm(fim: number, para: number, marca: { fim: number; para: number }, aoPular: () => void): Promise<boolean> {
+        this.cancelarPulo()
+        const mesa = this.mesa
+        const antes = mesa?.voz
+        if (!mesa || !antes) return false
+        const meu = ++this.pedidoPulo
+        const voz = await this.preparar(mesa, para)
+        if (!voz || meu !== this.pedidoPulo || this.mesa !== mesa || mesa.voz !== antes) return false
+        const ctx = this.ctx!
+        voz.quando = antes.quando + (Math.round(fim * VS_TAXA) - antes.inicio) / VS_TAXA
+        voz.minimo = marca.para
+        // pedido em cima da hora: entra um pouco depois, já no ponto em que a música deveria estar
+        const entra = Math.max(voz.quando, ctx.currentTime + 0.03)
+        const sai = antes.entrada.gain
+        sai.setValueAtTime(1, entra)
+        sai.linearRampToValueAtTime(0, entra + 0.01)
+        voz.entrada.gain.value = 0
+        voz.entrada.gain.setValueAtTime(0, entra)
+        voz.entrada.gain.linearRampToValueAtTime(1, entra + 0.01)
+        voz.entrada.connect(mesa.divisor)
+        mesa.pulo = { voz, entra, teto: marca.fim - 0.02, aoPular }
+        this.marcar(voz, voz.primeiro, 0)
+        this.bombear()
+        return true
+    }
+
+    cancelarPulo() {
+        this.pedidoPulo++
+        const mesa = this.mesa
+        const pulo = mesa?.pulo
+        if (!mesa || !pulo) return
+        if (this.ctx!.currentTime >= pulo.entra) return this.trocar(mesa, pulo) // já pulou
+        mesa.pulo = null
+        this.matar(pulo.voz, 0)
+        const sai = mesa.voz!.entrada.gain
+        sai.cancelScheduledValues(this.ctx!.currentTime)
+        sai.setValueAtTime(1, this.ctx!.currentTime)
+    }
+
+    private trocar(mesa: Mesa, pulo: Pulo) {
+        const antes = mesa.voz
+        mesa.voz = pulo.voz
+        mesa.pulo = null
+        if (antes) this.matar(antes, 0)
+        pulo.aoPular()
     }
 
     parar(sumir = 0.5) {
@@ -220,7 +281,7 @@ export class VsMotor {
         entrada.channelCount = mesa.canais
         entrada.channelCountMode = "explicit"
         entrada.channelInterpretation = "discrete"
-        return { entrada, fontes: new Set(), inicio, quando: 0, proximo: 1, pedindo: false, morta: false, primeiro }
+        return { entrada, fontes: new Set(), inicio, quando: 0, proximo: 1, pedindo: false, morta: false, minimo: inicio / VS_TAXA, primeiro }
     }
 
     private soltar(mesa: Mesa, voz: Voz & { primeiro: AudioBuffer }) {
@@ -281,14 +342,22 @@ export class VsMotor {
 
     private async bombear() {
         const mesa = this.mesa
-        const voz = mesa?.voz
         const ctx = this.ctx
-        if (!mesa || !voz || !ctx) return
-        if (this.posicaoDoSom() * VS_TAXA >= mesa.quadros) {
+        if (!mesa?.voz || !ctx) return
+        if (mesa.pulo) {
+            if (ctx.currentTime - this.caminho() >= mesa.pulo.entra) this.trocar(mesa, mesa.pulo)
+            else this.encher(mesa, mesa.pulo.voz)
+        } else if (this.posicaoDoSom() * VS_TAXA >= mesa.quadros) {
             this.parar(0)
             this.aoAcabar()
             return
         }
+        await this.encher(mesa, mesa.voz)
+    }
+
+    // entrega ao som os próximos segundos de um trecho
+    private async encher(mesa: Mesa, voz: Voz) {
+        const ctx = this.ctx!
         if (voz.pedindo) return
         voz.pedindo = true
         try {
@@ -328,7 +397,9 @@ export class VsMotor {
 
     private apagar(mesa: Mesa, segundos: number) {
         // quem some ainda precisa de som até o fim do fade: já tem ADIANTE segundos entregues
+        if (mesa.pulo) this.matar(mesa.pulo.voz, Math.min(segundos, ADIANTE - 1.5))
         if (mesa.voz) this.matar(mesa.voz, Math.min(segundos, ADIANTE - 1.5))
+        mesa.pulo = null
         mesa.voz = null
         setTimeout(() => this.desmontar(mesa), segundos * 1000 + 400)
     }
@@ -351,7 +422,15 @@ export class VsMotor {
     posicao(): number {
         const voz = this.mesa?.voz
         if (!voz || !this.ctx) return 0
-        const caminho = Math.min(0.5, this.ctx.outputLatency || this.ctx.baseLatency || 0)
-        return Math.max(voz.inicio / VS_TAXA, this.posicaoDoSom() - caminho)
+        const agora = this.ctx.currentTime - this.caminho()
+        const pulo = this.mesa!.pulo
+        const qual = pulo && agora >= pulo.entra ? pulo.voz : voz
+        const posicao = Math.max(qual.minimo, qual.inicio / VS_TAXA + agora - qual.quando)
+        return pulo && qual === voz ? Math.min(posicao, pulo.teto) : posicao
+    }
+
+    // quanto o som demora do programa até a caixa
+    private caminho(): number {
+        return Math.min(0.5, this.ctx!.outputLatency || this.ctx!.baseLatency || 0)
     }
 }

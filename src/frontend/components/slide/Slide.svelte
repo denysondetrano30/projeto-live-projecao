@@ -26,6 +26,7 @@
     import Textbox from "./Textbox.svelte"
     import Zoomed from "./Zoomed.svelte"
     import { layoutClassico } from "../../utils/projetoLiveLayout"
+    import { vamosPara } from "../../utils/somunVs"
 
     export let showId: string
     export let slide: Slide
@@ -272,11 +273,14 @@
         }
     })
 
+    // a banda avisou que vai para este slide (SomunRecado)
+    $: destino = !!$vamosPara && !$vamosPara.mostrado && $vamosPara.slide === index && $vamosPara.id === showId
+
     $: isDeleteHighlighted = !!$slideDeleteHighlight?.indexes?.includes(index) && (showId === $activeShow?.id || showId === $activeEdit?.showId)
     $: highlightColor = $slideDeleteHighlight?.color || "#ff5454"
 </script>
 
-<div class="main" class:active class:plNoAr={active && !$layoutClassico} class:focused style="{output?.color ? 'outline: 2px solid ' + getOutputColor(output.color) + ';' : ''}width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || noQuickEdit ? 100 / columns : 100}%;">
+<div class="main" class:active class:plNoAr={active && !$layoutClassico} class:destino class:focused style="{output?.color ? 'outline: 2px solid ' + getOutputColor(output.color) + ';' : ''}width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || noQuickEdit ? 100 / columns : 100}%;">
     <!-- group box -->
     {#if $fullColors}
         <div class="group_box" style="background-color: {color};" />
@@ -555,6 +559,18 @@
         outline-offset: -1px;
         /* this z-index causes the button title to show behind! */
         /* z-index: 2; */
+    }
+    .main.destino::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 3px solid #f2f2f2;
+        border-radius: 5px;
+        pointer-events: none;
+        z-index: 3;
+    }
+    .main.destino.plNoAr::after {
+        inset: 2px;
     }
 
     .group_box {

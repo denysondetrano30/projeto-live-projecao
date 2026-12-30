@@ -50,11 +50,19 @@ Ramo `etapa-vs`, feito a partir de `main` em `c872cc0`. Nada disto está publica
 - O VS guarda `origem` (id do Drive): versão nova com o mesmo link não abre de novo, só atualiza tom e BPM. Com o VS daquela música tocando, não troca. Janela do VS mostra "veio do Diretor".
 - Testado com o programa aberto, simulando o arquivo já baixado (o Drive é bloqueado aqui): VS entrou com Ré e 120; v2 com o mesmo link manteve o mesmo VS e mudou para 122. O download de verdade pelo Drive não foi testado.
 
-## Lista do culto para o Timbres (30/12, pronto)
-- O Timbres (outro computador, no palco) entra pela mesma porta do Deck do celular (5510, socket.io, canal `REMOTE`) e manda `API:somun_culto_lista`. Também funciona pela API (5505/5506).
-- Resposta (`src/frontend/utils/somunTimbres.ts`, formato `somun-culto-lista-1`): `culto`, `cultoId`, `versao` (muda quando abre versão nova), `noAr` (id da música no telão) e `musicas[]` com `id`, `nome`, `tom`, `bpm`, `partes` (com VS marcado: nome + segundo; sem VS: as partes da letra), `cifra`, `temVs`, `duracao`.
-- Tocar, parar, partes e faixas: os mesmos comandos do Deck (`somun_vs_tocar`, `somun_vs_parar`, `somun_vs_ir_para`, `somun_vs_estado`...). Nenhum código do tela vai para o Timbres (GPL-3.0): só mensagens.
-- Testado: programa falso fazendo o papel do Timbres pediu a lista e recebeu as 2 músicas com tom, BPM, partes e VS certos.
+## A ligação com o Timbres (30/12, pronta e testada com o Timbres de verdade)
+As regras dos dois lados estão em `COMBINADO-COM-O-TELA.md`, no repositório `timbres-ao-vivo`. A primeira versão da lista (`somun_culto_lista`) saiu: o Timbres publicado já esperava `somun_palco`.
+- Caminho: `POST http://<ip>:5506/`, a API do Tela. Em Conexões, a opção se chama "Timbres / Stream Deck" e vem DESLIGADA. O Timbres não manda senha.
+- `somun_palco {versao?}` (`somunPalco.ts`): culto aberto, músicas (nome, tom, BPM, VS, partes com letra e acordes), o que está no telão e o aviso. Avisos, Bíblia e apresentações ficam de fora.
+- `somun_vamos_para {id, slide, tempo?}` (`somunVs.ts`): para onde a banda vai. Sem `slide`, cancela.
+  - Com `tempo` (VS tocando), a música vai para lá quando a parte acabar. O pulo fica marcado no próprio som (`VsMotor.pularEm`): não depende da rede nem da tela.
+  - As marcas "Começa aqui" são de ouvido e não caem na batida. `acertarPulo` compara o Click nos dois lugares e acerta o ponto; sem Click usa o BPM; sem os dois, vai de marca a marca.
+  - Sem `tempo`, é só um recado para o operador.
+- O operador vê a faixa clara no pé da tela do culto (`SomunRecado.svelte`), com qualquer coisa aberta, e o slide de destino com contorno branco. O Deck mostra a mesma faixa (`somun_recado`, `somun_recado_mostrar`), perguntando a cada 1 s.
+- O botão "Mostrar o Refrão" só aparece quando a letra não vai sozinha (sem VS, ou VS com "A letra acompanha" desligado). Mostrar antes da hora não cancela o pulo da música.
+- Medido na saída de som, com marcas até 0,12 s fora da batida: 0,5000 s entre todos os toques do Click, na volta para o Refrão e do fim da música para o Verso.
+- NÃO testado: Windows, dois computadores numa rede de verdade, VS sem Click.
+- Limite: música com VS, tocada sem ele, não tem os botões "Vamos para" no Timbres.
 
 ## YouTube e sites com a saída dividida (30/12, decidido por ela: "Mudo no YouTube")
 - Com a saída dividida, YouTube, Vimeo e sites no telão ficam mudos (o som deles sai direto do telão e não passa pela divisão). Vídeo do computador continua com som (passa pela divisão).
@@ -64,8 +72,5 @@ Ramo `etapa-vs`, feito a partir de `main` em `c872cc0`. Nada disto está publica
 ## Falta testar
 - Windows e Mac, placa de som real e o cabo na mesa.
 - Pular de parte pelos botões (com marcas "Começa aqui") e os botões da janela do VS com o mouse.
-
-## Falta fazer
-3. Entregar ao Timbres, pela rede local, a lista do culto com nome, tom, BPM, partes, cifra e se tem VS.
 
 O Tela é GPL-3.0: nenhum código daqui vai para o Timbres. Os dois só conversam pela rede.

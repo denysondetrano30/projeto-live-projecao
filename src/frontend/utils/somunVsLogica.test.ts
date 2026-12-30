@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { acharVs, desenhoDoSom, duracaoDoVs, ganho, marcaEm, nomeDaMusica, nomesDasFaixas, ordemDasFaixas, parteEm, partesDoVs, porMarca, proximoSlide, relogio, slideDaMarca, vaiParaOsFones, separarLados, type Vs, type VsSlide } from "./somunVsLogica"
+import { acertarPulo, acharVs, comArtigo, contorno, desenhoDoSom, duracaoDoVs, fimDaParte, ganho, marcaEm, nomeDaMusica, nomesDasFaixas, ordemDasFaixas, parteEm, partesDoVs, porMarca, proximoSlide, PULO_JANELA, relogio, separarLados, slideDaMarca, type Vs, type VsSlide, vaiParaOsFones, VS_TAXA } from "./somunVsLogica"
 
 const slides: VsSlide[] = [
     { indice: 0, parte: "Verso", texto: "Primeira linha" },
@@ -108,5 +108,75 @@ describe("VS: números", () => {
         expect(desenhoDoSom(v, 4)).toEqual([0, 0.5, 1, 0])
         expect(desenhoDoSom(v, 2)).toEqual([0.5, 1])
         expect(desenhoDoSom(vs(), 3)).toEqual([0, 0, 0])
+    })
+})
+
+// Click de mentira: um toque curto a cada batida, com o primeiro de cada 4 mais forte
+function click(segundos: number, bpm: number, primeira = 0): Int16Array {
+    const pcm = new Int16Array(segundos * VS_TAXA)
+    const batida = (60 / bpm) * VS_TAXA
+    for (let n = 0; primeira * VS_TAXA + n * batida < pcm.length; n++) {
+        const em = Math.round(primeira * VS_TAXA + n * batida)
+        for (let i = 0; i < 1200 && em + i < pcm.length; i++) pcm[em + i] = Math.round(Math.sin(i * 0.2) * Math.exp(-i / 300) * (n % 4 ? 14000 : 28000))
+    }
+    return pcm
+}
+function volta(pcm: Int16Array, segundo: number) {
+    const de = Math.round((segundo - PULO_JANELA.antes) * VS_TAXA)
+    const ate = de + Math.round((PULO_JANELA.antes + PULO_JANELA.depois) * VS_TAXA)
+    return contorno(pcm.subarray(Math.max(0, de), ate), 1, 0, Math.max(0, -de))
+}
+
+describe("VS: pular no fim da parte", () => {
+    const partes = [
+        { nome: "Verso", tempo: 5, slide: 0 },
+        { nome: "Refrão", tempo: 20, slide: 2 }
+    ]
+    it("a parte acaba onde começa a seguinte; a última, no fim da música", () => {
+        expect([1, 5, 19.9, 20, 39].map((t) => fimDaParte(partes, t, 40))).toEqual([5, 20, 20, 40, 40])
+        expect(fimDaParte([], 3, 40)).toBe(40)
+    })
+    it("com o Click, a batida segue reta mesmo com as marcas fora do lugar", () => {
+        for (const bpm of [66, 72.3, 120, 148]) {
+            const compasso = 240 / bpm
+            const pcm = click(60, bpm, 0.37)
+            const inicioA = 0.37 + 4 * compasso
+            const inicioB = 0.37 + 12 * compasso
+            for (const [erroA, erroB] of [
+                [0.12, -0.1],
+                [-0.15, 0.06],
+                [0, 0]
+            ]) {
+                const fim = inicioB + erroB
+                const para = inicioA + erroA
+                const p = acertarPulo(fim, para, 60, { fim: volta(pcm, fim), para: volta(pcm, para) }, 0)
+                expect(Math.abs(p.fim - p.para - 8 * compasso)).toBeLessThan(0.0015)
+                // corta logo antes de uma batida, nunca em cima dela
+                const batida = 60 / bpm
+                const fase = (((p.fim - 0.37) % batida) + batida) % batida
+                expect(batida - fase).toBeGreaterThan(0.005)
+                expect(batida - fase).toBeLessThan(0.015)
+            }
+        }
+    })
+    it("do fim da música para o começo não sai da música", () => {
+        const pcm = click(16, 120)
+        const p = acertarPulo(16, 0, 16, { fim: volta(pcm, 16), para: volta(pcm, 0) }, 120)
+        expect(p.para).toBeGreaterThanOrEqual(0)
+        expect(p.fim).toBeLessThanOrEqual(16)
+        expect(Math.abs(p.fim - p.para - 16)).toBeLessThan(0.002)
+    })
+    it("sem Click usa o BPM; sem nada, vai de marca a marca", () => {
+        const p = acertarPulo(20.1, 5, 40, null, 120)
+        expect(p.fim).toBe(20.1)
+        expect(p.para).toBeCloseTo(5.1, 6)
+        expect(acertarPulo(20.1, 5, 40, null)).toEqual({ fim: 20.1, para: 5 })
+        const mudo = new Float32Array(2500)
+        expect(acertarPulo(20.1, 5, 40, { fim: mudo, para: mudo })).toEqual({ fim: 20.1, para: 5 })
+        // batida longe demais das marcas: o BPM deve estar errado
+        expect(acertarPulo(20.4, 5, 40, null, 60)).toEqual({ fim: 20.4, para: 5 })
+    })
+    it("o botão do operador fala português", () => {
+        expect(["Refrão", "Ponte", "Pré-refrão", "Intro", "Vamp"].map(comArtigo)).toEqual(["o Refrão", "a Ponte", "o Pré-refrão", "a Intro", "Vamp"])
     })
 })

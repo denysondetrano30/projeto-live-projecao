@@ -6,7 +6,7 @@
     import { afterUpdate, onDestroy, onMount, tick } from "svelte"
     import { GetLayout, nextSlide } from "../util/output"
     import { send } from "../util/socket"
-    import { actions, activeShow, outData, outLayout, outShow, outSlide, projects, runningActions, shows, somunEstado, somunProjeto, somunVs, somunVsQuais } from "../util/stores"
+    import { actions, activeShow, outData, outLayout, outShow, outSlide, projects, runningActions, shows, somunEstado, somunProjeto, somunRecado, somunVs, somunVsQuais } from "../util/stores"
     import SomunDeckVs from "./SomunDeckVs.svelte"
     import Slide from "./show/Slide.svelte"
 
@@ -87,6 +87,7 @@
     let vezes = 0
     const relogio = setInterval(() => {
         vezes++
+        send("API:somun_recado")
         if ($somunVs.tocando || vezes % 4 === 0) pedirVs()
     }, 1000)
     onMount(() => (quadro = requestAnimationFrame(andar)))
@@ -106,6 +107,11 @@
         if (vs.tocando) send("API:somun_vs_parar")
         else send("API:somun_vs_tocar", { id: vs.showId })
         setTimeout(pedirVs, 300)
+    }
+    function mostrarRecado() {
+        send("API:somun_recado_mostrar")
+        somunRecado.set({})
+        pedirEstado()
     }
     function irParaParte(p: any) {
         if (!vs) return
@@ -209,6 +215,23 @@
         <div class="marca"><b>deck</b><span class="ponto">.</span><span class="app">TELA</span></div>
         <button class="sair" class:fora={$somunEstado.foraDoAr} on:click={sairOuVoltar}>{$somunEstado.foraDoAr ? "Voltar" : "Sair do ar"}</button>
     </div>
+
+    {#if $somunRecado.nome}
+        <!-- a banda avisou, pelo Timbres, para onde vai -->
+        <div class="recado">
+            <div class="recadoTexto">
+                <span
+                    >A banda vai para{#if $somunRecado.id !== showGrupos?.id}&nbsp;· {$somunRecado.musica}{/if}</span
+                >
+                <b>{$somunRecado.nome}</b>
+            </div>
+            {#if $somunRecado.botao}
+                <button on:click={mostrarRecado}>{$somunRecado.botao}</button>
+            {:else}
+                <span>A letra vai sozinha</span>
+            {/if}
+        </div>
+    {/if}
 
     {#if faixasAbertas && vs}
         <div class="faixasTela">
@@ -413,6 +436,44 @@
     .sair.fora {
         background: var(--vermelho);
         color: #fff;
+    }
+
+    .recado {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+        padding: 10px 10px 10px 16px;
+        border-radius: 12px;
+        background: #f2f2f2;
+        color: #141414;
+    }
+    .recadoTexto {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.2;
+    }
+    .recado span {
+        font-size: 0.8em;
+        color: #4a4a4a;
+    }
+    .recado b {
+        font-size: 1.35em;
+        font-weight: 700;
+    }
+    .recado button {
+        background: #141414;
+        border-color: #141414;
+        color: #f2f2f2;
+        font-size: 1em;
+        font-weight: 600;
+        min-height: 52px;
+        padding: 0 14px;
     }
 
     .colunas {

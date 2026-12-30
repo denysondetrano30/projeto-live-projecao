@@ -97,7 +97,7 @@ import { emitData } from "./emitters"
 import { sendRestCommandSync } from "./rest"
 import { tocarMidia } from "../../utils/projetoLiveAcoes"
 import { comandosDoVs } from "../../utils/somunVs"
-import { listaDoCulto } from "../../utils/somunTimbres"
+import { estadoDoPalco } from "../../utils/somunPalco"
 import { camadasNoAr, esperaAtual, foraDoAr, irParaEspera, limparCamada, sairDoAr, voltarAoAr, type Camada } from "../../utils/somunCamadas"
 
 /// STEPS TO CREATE A CUSTOM API ACTION ///
@@ -454,8 +454,8 @@ export const API_ACTIONS = {
     somun_sair_do_ar: () => (get(foraDoAr) ? voltarAoAr() : sairDoAr()),
     // VS (playback): o mesmo que a barra da música faz, para o deck e para o programa de timbres
     ...comandosDoVs,
-    // lista do culto para o programa Timbres (nome, tom, BPM, partes, cifra e se tem VS)
-    somun_culto_lista: () => listaDoCulto(),
+    // para o programa Timbres: o culto, as músicas com cifra, o que está no telão e para onde a banda vai
+    somun_palco: (data: { versao?: string }) => estadoDoPalco(data),
     // passos das ações (pedido 13)
     pl_limpar_imagem: () => limparCamada("imagem"),
     pl_espera: () => irParaEspera(),

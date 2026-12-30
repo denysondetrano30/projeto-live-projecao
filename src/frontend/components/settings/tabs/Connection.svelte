@@ -2,7 +2,7 @@
     // somun tela (30/11): nas nossas Configurações, só o somun live e os acessos pela rede.
     export let somun = false
     // pedido 12 do tela (21/12): só dois decks (operador e pastor) + Companion; o Remote Clicker do FreeShow some
-    const nomesSomun = { remote: "Deck do operador", stage: "Retorno do palco pela rede", controller: "Deck do pastor", output_stream: "Telão pela rede", companion: "Stream Deck / Companion" }
+    const nomesSomun = { remote: "Deck do operador", stage: "Retorno do palco pela rede", controller: "Deck do pastor", output_stream: "Telão pela rede", companion: "Timbres / Stream Deck" }
     import { onMount } from "svelte"
     import type { ContentProviderId } from "../../../../electron/contentProviders/base/types"
     import { Main } from "../../../../types/IPC/Main"

@@ -247,3 +247,94 @@ export function desenhoDoSom(vs: Vs, barras: number): number[] {
     const maior = Math.max(...saida, 1)
     return saida.map((v) => v / maior)
 }
+
+// ------------------------------------------------------------- pular no fim da parte ("pra onde vamos")
+
+// Onde a parte que está neste ponto acaba: onde começa a seguinte, ou o fim da música.
+export function fimDaParte(partes: VsParte[], posicao: number, duracao: number): number {
+    return partes[parteEm(partes, posicao) + 1]?.tempo ?? duracao
+}
+
+// Uma janela do Click em volta de uma marca, em maiores valores de 1 ms (0 a 1).
+export const PULO_JANELA = { antes: 1, depois: 1.5 }
+const FOLGA = 250 // ms que a mão pode ter errado ao marcar
+
+export function contorno(pcm: Int16Array, canais: number, lado: number, antesDoComeco = 0): Float32Array {
+    const passo = VS_TAXA / 1000
+    const saida = new Float32Array(Math.round((PULO_JANELA.antes + PULO_JANELA.depois) * 1000))
+    for (let q = 0, i = lado; i < pcm.length; q++, i += canais) {
+        const ms = Math.floor((q + antesDoComeco) / passo)
+        if (ms >= saida.length) break
+        const v = Math.abs(pcm[i]) / 32768
+        if (v > saida[ms]) saida[ms] = v
+    }
+    return saida
+}
+
+// As marcas são feitas de ouvido e não caem na batida. Aqui o pulo é acertado para o Click seguir reto:
+// procura quanto o ponto de chegada precisa andar para as batidas dos dois lados coincidirem, e corta logo
+// antes de uma batida. Sem Click, usa o BPM; sem nada, vai de marca a marca.
+export function acertarPulo(fim: number, para: number, duracao: number, clicks: { fim: Float32Array; para: Float32Array } | null, bpm = 0): { fim: number; para: number } {
+    let anda = 0
+    let corta = 0
+    const achado = clicks ? baterClicks(clicks.fim, clicks.para) : null
+    if (achado !== null) {
+        anda = achado / 1000
+        corta = antesDaBatida(clicks!.fim) / 1000
+    } else if (bpm > 0) {
+        const batida = 60 / bpm
+        const sobra = fim - para - Math.round((fim - para) / batida) * batida
+        if (Math.abs(sobra) <= FOLGA / 1000) anda = sobra
+    }
+    corta = Math.max(corta, -(para + anda)) // não dá para chegar antes do começo
+    corta = Math.min(corta, duracao - fim) // nem sair depois do fim
+    if (para + anda + corta < 0) return { fim, para }
+    return { fim: fim + corta, para: para + anda + corta }
+}
+
+function baterClicks(a: Float32Array, b: Float32Array): number | null {
+    let melhor = 0
+    let onde = 0
+    for (let l = -FOLGA; l <= FOLGA; l++) {
+        let ab = 0
+        let aa = 0
+        let bb = 0
+        for (let i = FOLGA; i < a.length - FOLGA; i++) {
+            const x = a[i]
+            const y = b[i + l]
+            ab += x * y
+            aa += x * x
+            bb += y * y
+        }
+        const nota = aa && bb ? (ab / Math.sqrt(aa * bb)) * (1 - Math.abs(l) / 5000) : 0
+        if (nota > melhor) {
+            melhor = nota
+            onde = l
+        }
+    }
+    return melhor > 0.6 ? onde : null
+}
+
+// quantos ms andar para cortar 10 ms antes da batida mais perto da marca
+function antesDaBatida(a: Float32Array): number {
+    const marca = PULO_JANELA.antes * 1000
+    const forte = 0.3 * a.reduce((m, v) => Math.max(m, v), 0)
+    let perto: number | null = null
+    let calado = 0
+    for (let i = marca - 2 * FOLGA; i <= marca + FOLGA; i++) {
+        if (a[i] < forte) calado++
+        else {
+            if (calado >= 20 && (perto === null || Math.abs(i - marca) < Math.abs(perto - marca))) perto = i
+            calado = 0
+        }
+    }
+    return perto === null || Math.abs(perto - marca) > FOLGA ? 0 : perto - marca - 10
+}
+
+// "o Refrão", "a Ponte": para o botão do operador
+export function comArtigo(parte: string): string {
+    const nome = semAcento(parte)
+    if (/^(ponte|intro|introducao|estrofe|parte|tag|volta|ministracao|bridge)\b/.test(nome)) return `a ${parte}`
+    if (/^(verso|refrao|pre|coro|final|fim|solo|interludio|instrumental|outro)\b/.test(nome)) return `o ${parte}`
+    return parte
+}

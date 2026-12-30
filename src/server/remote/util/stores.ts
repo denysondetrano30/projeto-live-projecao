@@ -124,6 +124,8 @@ export let somunProjeto: Writable<string> = writable("")
 // VS (playback) da música aberta no deck: o mesmo que somun_vs_estado devolve
 export let somunVs: Writable<any> = writable({ tem: false, tocando: false })
 export let somunVsQuais: Writable<string[]> = writable([])
+// para onde a banda vai (o que somun_recado devolve; vazio = nada)
+export let somunRecado: Writable<any> = writable({})
 
 /////
 
