@@ -22,6 +22,7 @@ import { destroy, receive, send, setBeforeOutputSend } from "./request"
 import { save, unsavedUpdater } from "./save"
 import { atualizarModelosAntigosDaBiblia } from "./projetoLivePadroes"
 import { garantirBibliaEmPortugues } from "./projetoLiveBiblia"
+import { vsCarregar } from "./somunVs"
 
 let initialized = false
 let startupProfile = ""
@@ -85,6 +86,9 @@ async function startupMain() {
     atualizarModelosAntigosDaBiblia()
     // somun (08/12): Bíblia Livre (português) de padrão
     garantirBibliaEmPortugues()
+    // somun (VS): a saída dividida vale desde a abertura; antes só valia depois de abrir uma música,
+    // e até lá o som dos vídeos ia para os fones da banda também
+    vsCarregar()
 
     const hasProfiles = Object.keys(get(profiles)).filter((a) => a !== "admin").length > 0
     if (!hasProfiles || get(activeProfile) !== null) checkStartupActions()

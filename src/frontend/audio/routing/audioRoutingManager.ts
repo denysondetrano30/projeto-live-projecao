@@ -569,6 +569,17 @@ export class AudioRoutingManager {
 
                 if (subConns.length && this.ladoIgreja !== null && targetId === this.saidaDoMain()) {
                     outNode.connect(speakerNode, 0, this.ladoIgreja)
+                } else if (subConns.length === 1 && subConns[0].channelIndex === undefined && maxChannels >= 2) {
+                    // somun tela: aparelho escolhido em Configurações > Som, sem canal marcado = estéreo normal.
+                    // Antes ia tudo para a entrada 0 da mistura e o som saía só no lado esquerdo.
+                    const estereo = this.audioCtx!.createGain()
+                    estereo.channelCount = 2
+                    estereo.channelCountMode = "explicit"
+                    estereo.channelInterpretation = "speakers"
+                    const lados = this.audioCtx!.createChannelSplitter(2)
+                    outNode.connect(estereo).connect(lados)
+                    lados.connect(speakerNode, 0, 0)
+                    lados.connect(speakerNode, 1, 1)
                 } else if (subConns.length === 1) {
                     outNode.connect(speakerNode, 0, subConns[0].channelIndex ?? 0)
                 } else if (subConns.length > 1) {

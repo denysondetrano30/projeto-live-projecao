@@ -253,11 +253,13 @@ function convertToType(value: string) {
 
 // DATA
 
+const SOMUN_COM_RESPOSTA = ["somun_estado", "somun_vs_estado"]
 async function receivedData(data: any = {}, log: (...msg: any[]) => void): Promise<any> {
     if (!data?.action) return log("Received message from client, but missing 'action' key.", true)
     log(`Received action ${String(data.action)}`)
 
-    const get = data.action.startsWith("get_")
+    // somun tela: estes também devolvem resposta (o Deck, o Timbres e outros programas na rede leem o estado)
+    const get = data.action.startsWith("get_") || SOMUN_COM_RESPOSTA.includes(data.action)
     if (get) data.returnId = uid(5)
 
     sendToMain(ToMain.API_TRIGGER2, data)
